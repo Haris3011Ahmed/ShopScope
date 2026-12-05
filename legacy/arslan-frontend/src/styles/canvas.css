@@ -1,0 +1,119 @@
+/* Generic canvas-surface markup, styled differently per data-canvas value.
+   Same markup renders both the full-page background AND the small
+   Appearance-page preview swatches, since positions/sizes are %-based. */
+
+.canvas-surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.canvas-surface .blob-a,
+.canvas-surface .blob-b {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(30px);
+  opacity: 0;
+}
+.canvas-surface .sweep {
+  position: absolute;
+  opacity: 0;
+  transform: rotate(20deg);
+}
+.canvas-surface .grain {
+  position: absolute;
+  inset: -20%;
+  opacity: 0;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Daybreak Grid */
+.canvas-surface[data-canvas="daybreak-grid"] {
+  background-image: radial-gradient(var(--pattern-ink) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.canvas-surface[data-canvas="daybreak-grid"] .blob-a {
+  opacity: 0.32; width: 55%; height: 65%; top: -18%; right: -12%;
+  background: radial-gradient(circle, var(--accent), transparent 70%);
+}
+
+/* Deep Ledger */
+.canvas-surface[data-canvas="deep-ledger"] .blob-a {
+  opacity: 0.2; width: 50%; height: 58%; top: 8%; left: 2%;
+  background: radial-gradient(circle, var(--accent), transparent 72%);
+  animation: canvasBreathe 8s ease-in-out infinite alternate;
+}
+
+/* Aurora Drift */
+.canvas-surface[data-canvas="aurora-drift"] .blob-a {
+  opacity: 0.4; width: 58%; height: 58%; top: -14%; left: -8%;
+  background: radial-gradient(circle, var(--accent), var(--accent2), transparent 70%);
+  animation: canvasDriftA 16s ease-in-out infinite alternate;
+}
+.canvas-surface[data-canvas="aurora-drift"] .blob-b {
+  opacity: 0.3; width: 52%; height: 52%; bottom: -14%; right: -8%;
+  background: radial-gradient(circle, var(--accent2), var(--accent3), transparent 70%);
+  animation: canvasDriftB 20s ease-in-out infinite alternate;
+}
+
+/* Market Weave */
+.canvas-surface[data-canvas="market-weave"] {
+  background-image:
+    repeating-linear-gradient(45deg, var(--pattern-ink) 0, var(--pattern-ink) 1px, transparent 1px, transparent 14px),
+    repeating-linear-gradient(-45deg, var(--pattern-ink) 0, var(--pattern-ink) 1px, transparent 1px, transparent 14px);
+}
+.canvas-surface[data-canvas="market-weave"] .blob-a {
+  opacity: 0.16; width: 45%; height: 45%; bottom: -8%; left: 8%;
+  background: radial-gradient(circle, var(--accent), transparent 70%);
+}
+
+/* Current Glass */
+.canvas-surface[data-canvas="current-glass"] .blob-a {
+  opacity: 0.28; width: 54%; height: 54%; top: -8%; right: -4%;
+  background: radial-gradient(circle, var(--accent), transparent 70%);
+  animation: canvasDriftA 14s ease-in-out infinite alternate;
+}
+.canvas-surface[data-canvas="current-glass"] .blob-b {
+  opacity: 0.24; width: 44%; height: 44%; bottom: -8%; left: -4%;
+  background: radial-gradient(circle, var(--accent2), transparent 70%);
+  animation: canvasDriftB 18s ease-in-out infinite alternate;
+}
+.canvas-surface[data-canvas="current-glass"] .sweep {
+  opacity: 0.45; width: 35%; height: 220%; top: -60%; left: -50%;
+  background: linear-gradient(100deg, transparent, var(--accent-soft-strong), transparent);
+  animation: canvasSweep 7s linear infinite;
+}
+
+/* Paper Grain */
+.canvas-surface[data-canvas="paper-grain"] {
+  background-image: repeating-linear-gradient(var(--pattern-ink) 0, var(--pattern-ink) 1px, transparent 1px, transparent 26px);
+}
+.canvas-surface[data-canvas="paper-grain"] .grain { opacity: 0.45; }
+
+@keyframes canvasBreathe { from { transform: scale(1); } to { transform: scale(1.12); } }
+@keyframes canvasDriftA  { 0% { transform: translate(0,0); } 100% { transform: translate(6%, 8%); } }
+@keyframes canvasDriftB  { 0% { transform: translate(0,0); } 100% { transform: translate(-6%, -6%); } }
+@keyframes canvasSweep   { 0% { transform: translateX(-30%) rotate(20deg); } 100% { transform: translateX(260%) rotate(20deg); } }
+
+/* Hero utility classes reused across Login/Dashboard */
+.hero-eyebrow {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-body); font-size: 11px;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted);
+}
+.hero-eyebrow .bar { width: 18px; height: 2px; background: var(--accent); }
+.hero-number {
+  font-family: var(--font-display); font-weight: 800; letter-spacing: var(--display-tracking);
+  line-height: 0.95;
+  background: linear-gradient(100deg, var(--accent3) 0%, var(--accent) 35%, var(--accent2) 60%, var(--accent) 85%);
+  background-size: 300% auto;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 5s linear infinite;
+}
+@keyframes shimmer { to { background-position: -300% center; } }
+.digit { display: inline-block; opacity: 0; filter: blur(6px); transform: translateY(16px); animation: digitIn 0.55s cubic-bezier(.16,.68,.43,.99) forwards; }
+@keyframes digitIn { to { opacity: 1; filter: blur(0); transform: translateY(0); } }
+.soft-in { opacity: 0; animation: softIn 0.6s ease forwards; }
+@keyframes softIn { to { opacity: 1; } }

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}Purchases · ShopScope{% endblock %}
+{% block body %}
+<div class="app-shell">{% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}<div class="main-col">{% include 'partials/topbar.html' %}<main class="content page-curtain-wrap">
+  <div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> PROCUREMENT</span><h1 class="page-header-title">Purchases</h1><p class="page-header-sub">Receive stock and keep your product costing accurate.</p></div></div>
+  <section class="panel purchase-entry-panel"><h2>Record a purchase</h2>
+    {% if products %}
+    <form method="post" class="purchase-form stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div><label class="field-label" for="product_id">Product</label><select class="select-native" id="product_id" name="product_id" required><option value="">Choose a product</option>{% for p in products %}<option value="{{ p.id }}">{{ p.name }} · {{ p.stock_quantity }} in stock</option>{% endfor %}</select></div>
+      <div class="grid-2"><div><label class="field-label" for="quantity">Quantity received</label><input class="input" type="number" min="1" max="1000000" step="1" id="quantity" name="quantity" value="1" required></div><div><label class="field-label" for="unit_cost">Unit purchase cost</label><input class="input" type="number" min="0" max="100000000" step=".01" id="unit_cost" name="unit_cost" required></div></div>
+      <div><label class="field-label" for="supplier">Supplier (optional)</label><input class="input" id="supplier" name="supplier" maxlength="200" placeholder="Supplier name"></div>
+      <div><label class="field-label" for="note">Note (optional)</label><textarea class="input" id="note" name="note" maxlength="2000" placeholder="Invoice reference or additional details"></textarea></div>
+      <button class="btn btn-primary btn-glow" type="submit">{{ render_icon('package-plus', 16) }} Receive purchase</button>
+    </form>
+    {% else %}<p class="muted">Add an active product to your catalog before recording a purchase.</p><a class="btn btn-outline" href="{{ url_for('inventory.index') }}">Open catalog</a>{% endif %}
+  </section>
+  <div class="purchase-history-heading"><div><h2>Purchase history</h2><p class="muted">Newest receipts first.</p></div><span class="badge">{{ purchases|length }} records</span></div>
+  {% if purchases %}<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>Product</th><th>Quantity</th><th>Unit cost</th><th>Supplier</th><th>Note</th></tr></thead><tbody>{% for item in purchases %}{% set product = product_map.get(item.product_id) %}<tr class="t-row-in-left" style="animation-delay:{{ loop.index0 * 0.035 }}s"><td class="muted">{{ item.created_at.strftime('%d %b %Y, %H:%M') if item.created_at else '—' }}</td><td>{{ product.name if product else 'Archived product' }}</td><td class="tabular">{{ item.quantity }}</td><td class="tabular">Rs {{ '%.2f'|format(item.unit_cost) }}</td><td>{{ item.supplier or '—' }}</td><td class="muted">{{ item.note or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><div class="icon">{{ render_icon('package', 22) }}</div><div class="title">No purchases recorded</div><div class="desc">Your incoming stock receipts will appear here.</div></div>{% endif %}
+</main></div></div>
+{% endblock %}

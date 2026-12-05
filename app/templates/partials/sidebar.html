@@ -1,0 +1,10 @@
+{% from "partials/icons.html" import render_icon %}
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand"><img class="sidebar-brand-logo" src="{{ url_for('static', filename='images/shopscope-logo.svg') }}" alt=""><span>ShopScope</span><span class="sidebar-brand-ai">AI</span></div>
+  <nav class="sidebar-nav" aria-label="Main navigation">
+    {% for label, href, icon, roles in nav_items %}{% if current_user.role in roles %}
+    <a class="nav-item {% if active_page == href[1:] %}active{% endif %}" href="{{ href }}" title="{{ label }}"><span class="nav-icon">{{ render_icon(icon, 18) }}</span><span class="nav-label">{{ label }}</span></a>
+    {% endif %}{% endfor %}
+  </nav>
+  <div class="sidebar-footer"><button class="collapse-btn" id="sidebar-toggle" type="button" title="Collapse sidebar">«</button></div>
+</aside>

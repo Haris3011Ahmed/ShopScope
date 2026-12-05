@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}Appearance · ShopScope{% endblock %}
+{% block body %}
+<div class="app-shell">{% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}<div class="main-col">{% include 'partials/topbar.html' %}<main class="content">
+  <h1 class="font-display" style="font-size:30px;font-weight:700;margin-bottom:6px">Appearance</h1><p style="color:var(--text-muted);margin-bottom:36px">Canvas, typography, and base mode are independent — mix any combination.</p>
+  <section class="appearance-section"><h3>Base mode</h3><p class="sub">Controls surface and text lightness only.</p><div class="mode-toggle"><button class="mode-option" data-mode-choice="light">☀ Light</button><button class="mode-option" data-mode-choice="dark">☾ Dark</button></div></section>
+  <section class="appearance-section"><h3>Motion</h3><p class="sub">Show or skip the page opening sweep. Other interface and canvas animations remain active.</p><button type="button" class="motion-toggle" id="motion-toggle" role="switch" aria-checked="true"><span class="motion-toggle-icon">✧</span><span class="motion-toggle-copy"><strong>Page opening animation</strong><small>Opening sweep is on</small></span><span class="motion-toggle-track"><span></span></span></button></section>
+  <section class="appearance-section"><h3>Canvas</h3><p class="sub">Choose the background atmosphere running behind every page.</p><div class="canvas-grid" id="canvas-grid">
+  {% for id,name,desc in [('deep-ledger','Deep Ledger','Near-flat, one breathing glow — the quiet signature look'),('daybreak-grid','Daybreak Grid','Soft dot-grid with a corner glow'),('aurora-drift','Aurora Drift','Slow drifting gradient blobs'),('market-weave','Market Weave','Diagonal crosshatch texture'),('current-glass','Current Glass','Frosted blobs with a passing light sweep'),('paper-grain','Paper Grain','Film grain over ruled lines')] %}<button class="canvas-card" data-canvas-choice="{{ id }}"><div class="canvas-preview"><div class="canvas-surface" data-canvas="{{ id }}"><div class="blob-a"></div><div class="blob-b"></div><div class="sweep"></div><div class="grain"></div></div></div><div class="canvas-card-body"><div class="name">{{ name }}</div><div class="desc">{{ desc }}</div></div></button>{% endfor %}
+  </div><div class="canvas-brightness"><div class="canvas-brightness-heading"><label for="canvas-brightness">Canvas brightness</label><output id="brightness-value">100%</output></div><input id="canvas-brightness" type="range" min=".8" max="1.4" step=".01" value="1.12"></div></section>
+  <section class="appearance-section"><h3>Typography</h3><p class="sub">Choose the interface type treatment.</p><div class="type-grid" id="type-options">
+  <button class="type-card" data-type-choice="grotesk-standard"><div class="aa" style="font-family:'Space Grotesk',sans-serif">Aa</div><div class="name">Grotesk Standard</div><div class="desc">Space Grotesk</div></button>
+  <button class="type-card" data-type-choice="ledger-serif"><div class="aa" style="font-family:'Fraunces',serif">Aa</div><div class="name">Ledger Serif</div><div class="desc">Fraunces</div></button>
+  <button class="type-card" data-type-choice="market-mono"><div class="aa" style="font-family:'JetBrains Mono',monospace">Aa</div><div class="name">Market Mono</div><div class="desc">JetBrains Mono</div></button>
+  <button class="type-card" data-type-choice="signal-condensed"><div class="aa" style="font-family:'Big Shoulders Display',sans-serif">Aa</div><div class="name">Signal Condensed</div><div class="desc">Big Shoulders Display</div></button>
+</div></section>
+</main></div></div>
+<script>
+(() => {
+  const key = 'shopscope2-appearance';
+  const defaults = {
+    mode: 'light',
+    canvas: 'current-glass',
+    canvasBrightness: 1.12,
+    typography: 'grotesk-standard',
+    animationsEnabled: true
+  };
+  let saved = { ...defaults };
+
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || 'null');
+    if (raw) saved = { ...defaults, ...(raw.state || raw) };
+  } catch (_) {}
+
+  const root = document.documentElement;
+  const canvasBrightness = document.getElementById('canvas-brightness');
+  const brightnessValue = document.getElementById('brightness-value');
+  const motionToggle = document.getElementById('motion-toggle');
+
+  function apply() {
+    root.dataset.mode = saved.mode;
+    root.dataset.canvas = saved.canvas;
+    root.dataset.type = saved.typography;
+    root.dataset.animations = saved.animationsEnabled ? 'on' : 'off';
+
+    document.querySelectorAll('[data-mode-choice]').forEach((button) => {
+      button.classList.toggle('selected', button.dataset.modeChoice === saved.mode);
+    });
+    document.querySelectorAll('[data-canvas-choice]').forEach((button) => {
+      button.classList.toggle('selected', button.dataset.canvasChoice === saved.canvas);
+    });
+    document.querySelectorAll('[data-type-choice]').forEach((button) => {
+      button.classList.toggle('selected', button.dataset.typeChoice === saved.typography);
+    });
+
+    // Update the full-page background separately from the six preview swatches.
+    document.querySelectorAll('[data-global-canvas]').forEach((canvas) => {
+      canvas.dataset.canvas = saved.canvas;
+      canvas.style.filter = `brightness(${saved.canvasBrightness})`;
+    });
+    document.querySelectorAll('.canvas-card [data-canvas]').forEach((preview) => {
+      const card = preview.closest('[data-canvas-choice]');
+      if (card) {
+        preview.dataset.canvas = card.dataset.canvasChoice;
+        preview.style.filter = `brightness(${saved.canvasBrightness})`;
+      }
+    });
+
+    canvasBrightness.value = saved.canvasBrightness;
+    brightnessValue.textContent = `${Math.round(saved.canvasBrightness * 100)}%`;
+    motionToggle.classList.toggle('enabled', saved.animationsEnabled);
+    motionToggle.setAttribute('aria-checked', String(saved.animationsEnabled));
+    motionToggle.querySelector('small').textContent =
+      saved.animationsEnabled ? 'Opening sweep is on' : 'Opening sweep is off';
+
+    localStorage.setItem(key, JSON.stringify({ state: saved, version: 0 }));
+    window.dispatchEvent(new CustomEvent('shopscope:appearance-change', { detail: saved }));
+  }
+
+  document.querySelectorAll('[data-mode-choice]').forEach((button) => {
+    button.addEventListener('click', () => {
+      saved.mode = button.dataset.modeChoice;
+      apply();
+    });
+  });
+  document.querySelectorAll('[data-canvas-choice]').forEach((button) => {
+    button.addEventListener('click', () => {
+      saved.canvas = button.dataset.canvasChoice;
+      apply();
+    });
+  });
+  document.querySelectorAll('[data-type-choice]').forEach((button) => {
+    button.addEventListener('click', () => {
+      saved.typography = button.dataset.typeChoice;
+      apply();
+    });
+  });
+  motionToggle.addEventListener('click', () => {
+    saved.animationsEnabled = !saved.animationsEnabled;
+    apply();
+  });
+  canvasBrightness.addEventListener('input', (event) => {
+    saved.canvasBrightness = Number(event.target.value);
+    apply();
+  });
+
+  apply();
+})();
+</script>
+{% endblock %}

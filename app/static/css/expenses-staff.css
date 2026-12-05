@@ -1,0 +1,89 @@
+/* ---------- hourglass illustration (Expenses) ---------- */
+.hourglass-top, .hourglass-bottom { opacity: 0; transform-origin: center; animation: hgIn 0.6s cubic-bezier(.34,1.56,.64,1) forwards; }
+.hourglass-top { animation-delay: 0.2s; }
+.hourglass-bottom { animation-delay: 0.36s; }
+@keyframes hgIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+.hourglass-frame { opacity: 0; animation: fadeInSimple 0.4s ease 0.55s forwards; }
+@keyframes fadeInSimple { to { opacity: 1; } }
+
+.drip { opacity: 0; animation: dripFall 1.8s ease-in infinite; }
+.drip-1 { animation-delay: 0.8s; } .drip-2 { animation-delay: 1.4s; } .drip-3 { animation-delay: 2.0s; }
+@keyframes dripFall {
+  0%   { opacity: 0; transform: translateY(0); }
+  10%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(44px); }
+}
+
+/* ---------- org chart illustration (Staff) ---------- */
+.org-line { opacity: 0; stroke-dasharray: 90; stroke-dashoffset: 90; animation: orgLineDraw 0.6s cubic-bezier(.16,.68,.43,.99) forwards; }
+.org-line-1 { animation-delay: 0.35s; } .org-line-2 { animation-delay: 0.45s; }
+@keyframes orgLineDraw { to { opacity: 0.6; stroke-dashoffset: 0; } }
+
+.org-node { opacity: 0; transform-origin: center; animation: orgNodeIn 0.45s cubic-bezier(.34,1.56,.64,1) forwards; }
+.org-node-owner { animation-delay: 0.1s; }
+.org-node-a { animation-delay: 0.55s; }
+.org-node-b { animation-delay: 0.65s; }
+@keyframes orgNodeIn { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+
+.org-pulse { animation: orgPulse 2s ease-in-out infinite; }
+@keyframes orgPulse { 0%, 100% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.3); } }
+
+/* ---------- composition bar (shared: expense categories / staff roles) ---------- */
+.comp-bar-wrap { display: flex; flex-direction: column; gap: 10px; }
+.comp-bar-track { display: flex; height: 14px; border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+.comp-bar-segment { height: 100%; width: 0; animation: gaugeFill 0.7s cubic-bezier(.16,.68,.43,.99) forwards; }
+.comp-bar-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-muted); }
+.comp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+/* ---------- status toggle switch ---------- */
+.status-toggle {
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 100px;
+  border: 1px solid var(--hairline); background: var(--surface-2); cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.status-toggle:disabled { opacity: 0.6; cursor: not-allowed; }
+.status-toggle-knob { width: 16px; height: 16px; border-radius: 50%; background: var(--text-muted); transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), background-color 0.25s ease; }
+.status-toggle.on { border-color: color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success) 10%, transparent); }
+.status-toggle.on .status-toggle-knob { background: var(--success); transform: translateX(14px); }
+.status-toggle-label { font-size: 12px; font-weight: 600; }
+
+/* ---------- ink stamp burst (Expenses confirmation) ---------- */
+.ink-stamp-rect {
+  position: relative; z-index: 2; border: 3px solid var(--danger); color: var(--danger);
+  font-family: var(--font-display); font-weight: 800; font-size: 20px; letter-spacing: 0.08em;
+  text-transform: uppercase; padding: 10px 28px; border-radius: 6px;
+  transform: scale(1.8) rotate(-10deg); opacity: 0;
+  animation: stampSlam2 0.4s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+@keyframes stampSlam2 {
+  0%   { transform: scale(1.8) rotate(-10deg); opacity: 0; }
+  60%  { transform: scale(0.92) rotate(-6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+.ink-splat {
+  position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--danger);
+  opacity: 0; transform: rotate(var(--angle)) translate(0, 0); animation: inkOut 0.6s ease-out 0.25s forwards;
+}
+@keyframes inkOut { 0% { opacity: 0.9; transform: rotate(var(--angle)) translate(0, 0); } 100% { opacity: 0; transform: rotate(var(--angle)) translate(var(--dist), 0); } }
+
+/* ---------- welcome card burst (Staff onboarding) ---------- */
+.welcome-card {
+  position: relative; overflow: hidden; z-index: 2; display: flex; align-items: center; gap: 14px;
+  background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 16px; padding: 18px 28px;
+  opacity: 0; transform: translateY(14px); animation: welcomeIn 0.45s cubic-bezier(.16,.68,.43,.99) forwards;
+}
+@keyframes welcomeIn { to { opacity: 1; transform: translateY(0); } }
+.welcome-card-sheen {
+  position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--accent) 35%, transparent), transparent);
+  transform: skewX(-20deg); animation: sheenSweep 1s ease 0.3s forwards;
+}
+@keyframes sheenSweep { to { left: 140%; } }
+.welcome-card-avatar {
+  width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--surface-0);
+  font-family: var(--font-display); font-weight: 800; font-size: 22px;
+}
+.welcome-card-text { display: flex; flex-direction: column; gap: 2px; }
+.welcome-card-label { font-family: var(--font-body); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.welcome-card-name { font-family: var(--font-display); font-weight: 700; font-size: 18px; }

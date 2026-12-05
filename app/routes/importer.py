@@ -1,0 +1,81 @@
+"""Owner-only catalog replacement importer. Attribution: Haris."""
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from sqlalchemy import delete
+from app.extensions import db
+from app.models import Category, Product, Purchase, Return, ReturnItem, Sale, SaleItem
+from app.services.import_parser import ImportParseError, parse_import_file
+
+importer_bp = Blueprint("importer", __name__)
+MAX_IMPORT_BYTES = 10 * 1024 * 1024
+
+
+def _guard():
+    user = session.get("user")
+    if not user:
+        return redirect(url_for("web.login"))
+    if user.get("role") != "owner":
+        return redirect(url_for("web.index"))
+    return None
+
+
+@importer_bp.route("/import", methods=["GET", "POST"])
+def index():
+    denied = _guard()
+    if denied:
+        return denied
+    summary = None
+    if request.method == "POST":
+        upload = request.files.get("file")
+        confirmed = request.form.get("confirm_replace") == "yes"
+        if not upload or not upload.filename:
+            flash("Choose a CSV or XLSX file to import.", "error")
+        elif not confirmed:
+            flash("Confirm that you understand this operation replaces the current catalog and clears product-linked transaction history.", "error")
+        else:
+            content = upload.read(MAX_IMPORT_BYTES + 1)
+            if not content:
+                flash("The uploaded file is empty.", "error")
+            elif len(content) > MAX_IMPORT_BYTES:
+                flash("File is too large. Maximum size is 10 MB.", "error")
+            else:
+                try:
+                    parsed = parse_import_file(upload.filename, content)
+                    if len(parsed.products) > 10000:
+                        raise ImportParseError("The import is limited to 10,000 products.")
+                    # Match the original importer semantics: retain users and expenses,
+                    # replace catalog and clear product-linked sales/returns/purchases.
+                    db.session.execute(delete(ReturnItem))
+                    db.session.execute(delete(Return))
+                    db.session.execute(delete(SaleItem))
+                    db.session.execute(delete(Sale))
+                    db.session.execute(delete(Purchase))
+                    db.session.execute(delete(Product))
+                    db.session.execute(delete(Category))
+                    category_map = {}
+                    for name in parsed.categories:
+                        category = Category(name=name)
+                        db.session.add(category)
+                        category_map[name.lower()] = category
+                    db.session.flush()
+                    for row in parsed.products:
+                        db.session.add(Product(
+                            name=row.name, category_id=category_map[row.category.lower()].id,
+                            cost_price=row.cost_price, sell_price=row.sell_price,
+                            stock_quantity=row.stock_quantity, min_threshold=row.min_threshold,
+                            is_active=row.is_active,
+                        ))
+                    db.session.commit()
+                    summary = {"categories": len(parsed.categories), "products": len(parsed.products)}
+                    flash(f"Imported {summary['products']} products across {summary['categories']} categories. Product-linked transaction history was replaced.", "success")
+                except ImportParseError as exc:
+                    db.session.rollback()
+                    flash(str(exc), "error")
+                except Exception:
+                    db.session.rollback()
+                    raise
+    return render_template("pages/importer.html", summary=summary, active_page="import", nav_items=_nav_items())
+
+
+def _nav_items():
+    from app.routes.web import NAV_ITEMS
+    return NAV_ITEMS

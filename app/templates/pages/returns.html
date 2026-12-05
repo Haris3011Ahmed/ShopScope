@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}Returns · ShopScope{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}
+  <div class="main-col">{% include 'partials/topbar.html' %}
+    <main class="content page-curtain-wrap">
+      <div class="dash-hero">
+        <div class="ghost-text">RETURNS</div>
+        <div class="dash-hero-text">
+          <div class="hero-eyebrow"><span class="bar"></span> Service</div>
+          <h1 class="hero-number" style="font-size:clamp(40px,5.4vw,72px);margin:10px 0 8px">Customer Returns</h1>
+          <p class="muted soft-in" style="font-size:13px;animation-delay:.8s">Look up a sale to reverse part or all of it.</p>
+        </div>
+        <div class="dash-illustration"><img src="{{ url_for('static', filename='images/returns-illustration.svg') }}" width="220" height="220" alt=""></div>
+      </div>
+      <div class="stack" style="max-width:480px">
+        <form method="post" action="{{ url_for('returns.index') }}" style="display:flex;gap:8px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="lookup">
+          <input class="input" type="number" min="1" name="sale_id" placeholder="Sale / receipt ID" value="{{ sale_id }}" required>
+          <button class="btn btn-primary" type="submit">Look up</button>
+        </form>
+        {% if lookup_error %}<p style="color:var(--danger);font-size:13px">{{ lookup_error }}</p>{% endif %}
+        {% if sale %}
+        <div class="panel">
+          <h2>Sale #{{ sale.id }}</h2>
+          <p class="muted" style="font-size:12px;margin-bottom:12px">{{ sale.created_at.strftime('%b %d, %Y · %I:%M %p') if sale.created_at else '' }} · {{ sale.cashier_name }}</p>
+          <form method="post" action="{{ url_for('returns.index') }}" class="stack" id="return-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="return"><input type="hidden" name="sale_id" value="{{ sale.id }}">
+            {% for item in sale['items'] %}
+            <div class="flex-between" style="gap:12px">
+              <span style="font-size:13px;flex:1">{{ item.product_name }} <span class="muted">(bought {{ item.quantity }}, returned {{ item.returned_quantity }})</span></span>
+              <input class="input" style="width:84px" type="number" name="qty_{{ item.product_id }}" min="0" max="{{ item.returnable_quantity }}" value="0" aria-label="Return quantity for {{ item.product_name }}" {% if item.returnable_quantity == 0 %}disabled{% endif %}>
+            </div>
+            {% endfor %}
+            <textarea class="input" name="reason" rows="3" maxlength="500" placeholder="Reason (optional)"></textarea>
+            <button class="btn btn-primary" type="submit" {% if sale['items']|sum(attribute='returnable_quantity') == 0 %}disabled{% endif %}>Process return</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

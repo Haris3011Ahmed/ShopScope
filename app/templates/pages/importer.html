@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}Import Database · ShopScope{% endblock %}
+{% block body %}
+<div class="app-shell">{% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}<div class="main-col">{% include 'partials/topbar.html' %}<main class="content page-curtain-wrap">
+  <div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> DATABASE</span><h1 class="page-header-title">Import Database</h1><p class="page-header-sub">Upload a CSV or Excel (.xlsx) file of categories and products to replace the active store catalog.</p></div></div>
+  <section class="panel migration-import-panel"><div class="import-icon">{{ render_icon('database',26) }}</div><h2>Replace your product database</h2><p class="muted">The importer validates the file before writing. Existing categories, products, purchases, sales and returns are cleared. Staff accounts and expenses are retained.</p>
+    <form method="post" enctype="multipart/form-data" class="stack" id="import-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="field-label" for="import-file">Choose CSV or XLSX file</label><input class="input" id="import-file" name="file" type="file" accept=".csv,.xlsx" required><div id="file-summary" class="muted" aria-live="polite">No file selected.</div>
+    <label class="filter-check"><input type="checkbox" name="confirm_replace" value="yes" required> I understand this replaces the current catalog and clears product-linked transaction history.</label>
+    <button class="btn btn-primary btn-glow" type="submit">{{ render_icon('upload',16) }} Validate and replace database</button></form>
+    <div class="import-template"><h3>Expected columns</h3><code>name, category, cost_price, sell_price, stock_quantity, min_threshold</code><p class="muted">Required: name and sell_price. Other fields default to zero; category defaults to Uncategorized.</p><button class="btn btn-outline btn-sm" id="download-template" type="button">{{ render_icon('download',15) }} Download CSV template</button></div>
+  </section>
+  {% if summary %}<section class="panel"><h2>Import complete</h2><div class="stat-strip"><div class="stat-strip-item"><span class="stat-strip-label">Products imported</span><strong class="stat-strip-value">{{ summary.products }}</strong></div><div class="stat-strip-item"><span class="stat-strip-label">Categories imported</span><strong class="stat-strip-value">{{ summary.categories }}</strong></div></div><a class="btn btn-outline" href="{{ url_for('inventory.index') }}">Open catalog</a></section>{% endif %}
+</main></div></div>
+<script>
+(()=>{const file=document.getElementById('import-file'),summary=document.getElementById('file-summary');file.addEventListener('change',()=>{const f=file.files[0];summary.textContent=f?`${f.name} · ${(f.size/1024).toFixed(1)} KB`:'No file selected.'});document.getElementById('download-template').addEventListener('click',()=>{const csv='name,category,cost_price,sell_price,stock_quantity,min_threshold\\nNescafe Coffee 200g,Groceries,420,560,34,10\\nBasmati Rice 5kg,Groceries,1100,1350,18,5\\n';const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='shopscope_products_template.csv';a.click();URL.revokeObjectURL(url)});})();
+</script>
+{% endblock %}

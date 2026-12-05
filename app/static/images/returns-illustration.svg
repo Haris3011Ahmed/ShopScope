@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220" fill="none">
+<circle class="orbit-ring" cx="110" cy="110" r="92" stroke="var(--accent)" stroke-width="1" stroke-dasharray="2 9" opacity="0.3"/>
+<path class="undo-arrow" d="M100 60 A 50 50 0 1 0 140 150" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><path class="undo-arrowhead" d="M120 140 L140 150 L146 128" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="return-box" x="78" y="86" width="44" height="44" rx="6" fill="var(--accent2)" opacity="0.85"/><line class="return-box-strap" x1="78" y1="108" x2="122" y2="108" stroke="var(--surface-0)" stroke-width="2" opacity="0.4"/>
+<circle class="sparkle-a" cx="50" cy="70" r="2" fill="var(--accent3)"/><circle class="sparkle-b" cx="170" cy="60" r="1.8" fill="var(--accent2)"/><circle class="sparkle-c" cx="162" cy="168" r="1.6" fill="var(--accent)"/></svg>

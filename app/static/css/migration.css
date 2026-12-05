@@ -1,0 +1,13 @@
+/* Additive migration-only states. Original ShopScope stylesheets are preserved unchanged. */
+.migration-notice { max-width: 760px; margin-top: 34px; }
+.migration-notice h2 { margin: 14px 0 10px; font: 600 22px var(--font-display); }
+.migration-notice p { color: var(--text-muted); font-size: 14px; line-height: 1.7; }
+.migration-notice code { color: var(--accent); }
+.flash-stack { position: fixed; z-index: 100; top: 16px; right: 16px; display: grid; gap: 8px; max-width: min(440px, calc(100vw - 32px)); }
+.flash-message { padding: 12px 16px; border: 1px solid var(--hairline); border-radius: 9px; background: var(--surface-1); color: var(--text-primary); box-shadow: 0 12px 32px rgba(0,0,0,.18); font-size: 13px; }
+.flash-message.error { border-color: color-mix(in srgb, var(--danger) 45%, var(--hairline)); }
+
+
+/* Small layout helpers for Jinja-rendered forms; original component styles remain authoritative. */
+.category-add-form{display:flex;gap:9px;max-width:520px}.category-add-form .input{flex:1;min-width:0}.category-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}.product-form-panel{max-width:650px}.product-form-panel .stack{display:flex;flex-direction:column;gap:16px}.product-form-panel label,.purchase-form label{display:block;font-size:13px;font-weight:500;color:var(--text-primary);margin-bottom:7px}.product-form-panel .input,.product-form-panel .select-native,.purchase-form .input,.purchase-form .select-native{width:100%}.purchase-entry-panel{max-width:760px;margin-bottom:32px}.purchase-form{display:flex;flex-direction:column;gap:15px}.purchase-history-heading{display:flex;align-items:center;justify-content:space-between;margin:8px 0 14px}.purchase-history-heading h2{font-size:18px;margin:0 0 4px}.purchase-history-heading p{font-size:12px;margin:0}
+@media(max-width:700px){.category-add-form{flex-direction:column}}

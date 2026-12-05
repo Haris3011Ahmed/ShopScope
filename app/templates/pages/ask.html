@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block head %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endblock %}
+{% block title %}Ask ShopScope · ShopScope{% endblock %}
+{% block body %}
+<div class="app-shell">{% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}<div class="main-col">{% include 'partials/topbar.html' %}<main class="content page-curtain-wrap">
+
+  <div class="dash-hero" style="padding-bottom:20px" id="ask-hero">
+    <div class="ghost-text">ASK</div><div class="cursor-glow"></div>
+    <div class="dash-hero-text"><div class="hero-eyebrow"><span class="bar"></span> Conversational · Live Data</div>
+      <h1 class="hero-number ask-ai-title" style="font-size:clamp(36px,4.6vw,60px);margin:10px 0 8px">ShopScope <span>AI</span></h1>
+      <p class="muted soft-in" style="font-size:13px;max-width:420px">Ask a plain-English question. ShopScope AI reads your store's live data to answer, not a canned script.</p>
+    </div><div class="dash-illustration"><svg width="220" height="220" viewBox="0 0 220 220" fill="none" aria-hidden="true">
+      <circle class="orbit-ring" cx="110" cy="110" r="92" stroke="var(--accent)" stroke-width="1" stroke-dasharray="2 9" opacity=".3"/>
+      <circle class="radar-ring rr-1" cx="110" cy="110" r="30" stroke="var(--accent)" stroke-width="1.5" fill="none"/><circle class="radar-ring rr-2" cx="110" cy="110" r="52" stroke="var(--accent2)" fill="none"/><circle class="radar-ring rr-3" cx="110" cy="110" r="74" stroke="var(--accent3)" fill="none"/>
+      <g class="radar-sweep-wrap"><path d="M110 110 L110 36 A74 74 0 0 1 162 62 Z" fill="var(--accent)" opacity=".18"/><line x1="110" y1="110" x2="110" y2="36" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></g>
+      <circle cx="110" cy="110" r="5" fill="var(--accent)"/><circle class="radar-blip rb-1" cx="138" cy="86" r="4" fill="var(--accent2)"/><circle class="radar-blip rb-2" cx="80" cy="134" r="4" fill="var(--accent3)"/><circle class="radar-blip rb-3" cx="150" cy="140" r="4" fill="var(--accent)"/>
+      <circle class="sparkle-a" cx="40" cy="60" r="2" fill="var(--accent3)"/><circle class="sparkle-b" cx="182" cy="150" r="1.8" fill="var(--accent2)"/><circle class="sparkle-c" cx="50" cy="170" r="1.6" fill="var(--accent)"/>
+    </svg></div>
+  </div>
+  <section class="ask-chat-shell" aria-label="ShopScope AI conversation">
+    <div class="ask-chat-header"><span class="ask-chat-header-label">✦ Conversation</span><button class="ask-clear-btn" id="ask-clear" type="button" hidden>♲ Clear</button></div>
+    <div class="ask-chat-scroll" id="ask-messages" aria-live="polite">
+      <div class="suggested-prompts" id="ask-suggestions">
+        {% for prompt in ["Which products are losing demand?","What's running low on stock right now?","What's our revenue by category?","How much have we spent on expenses this month?"] %}
+        <button class="suggested-prompt-card" type="button" data-prompt="{{ prompt }}">{{ prompt }} <span>↗</span></button>
+        {% endfor %}
+      </div>
+    </div>
+    <form class="ask-input-row" id="ask-form"><input class="input ask-input" id="ask-input" maxlength="6000" placeholder="Ask about sales, stock, or spending…" autocomplete="off"><button type="submit" class="btn ask-send-btn" id="ask-send" aria-label="Send message">➤</button></form>
+    <p class="muted" id="ask-error" role="alert" style="padding:0 18px 12px;font-size:12px"></p>
+  </section>
+</main></div></div>
+<script>
+(()=> {
+ const form=document.getElementById('ask-form'), input=document.getElementById('ask-input'), list=document.getElementById('ask-messages'), clear=document.getElementById('ask-clear'), send=document.getElementById('ask-send'), error=document.getElementById('ask-error'), suggestions=document.getElementById('ask-suggestions');
+ let history=[], busy=false;
+ const csrf=document.querySelector('meta[name="csrf-token"]')?.content||'';
+ function add(role,text,tools=[]){
+  const row=document.createElement('div'); row.className='chat-row '+(role==='user'?'chat-row-user':'chat-row-assistant');
+  const avatar=document.createElement('div'); avatar.className='chat-avatar '+(role==='user'?'chat-avatar-user':'chat-avatar-ai'); avatar.textContent=role==='user'?'U':'✦';
+  const bubble=document.createElement('div'); bubble.className='chat-bubble '+(role==='user'?'chat-bubble-user':'chat-bubble-assistant');
+  tools.forEach(t=>{const chip=document.createElement('div');chip.className='tool-call-chip';chip.textContent='✦ '+t.label+' · '+t.resultSummary;bubble.append(chip);});
+  const para=document.createElement('p');para.className='chat-text';para.textContent=text;bubble.append(para);
+  if(role==='user'){row.append(bubble,avatar);}else{row.append(avatar,bubble);}
+  list.append(row);list.scrollTop=list.scrollHeight;clear.hidden=false;
+ }
+ async function submit(text){
+  text=(text||'').trim(); if(!text||busy)return;
+  busy=true;send.disabled=true;input.disabled=true;error.textContent='';
+  if(suggestions)suggestions.remove();
+  add('user',text);const prior=history.slice(-20);history.push({role:'user',text});
+  const pending=document.createElement('div');pending.className='chat-row chat-row-assistant';pending.innerHTML='<div class="chat-avatar chat-avatar-ai">✦</div><div class="chat-bubble chat-bubble-assistant"><div class="typing-dots"><span></span><span></span><span></span></div></div>';list.append(pending);list.scrollTop=list.scrollHeight;
+  try{
+   const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify({message:text,history:prior})});
+   const data=await r.json();if(!r.ok)throw new Error(data.error||'AI request failed.');
+   pending.remove();add('assistant',data.reply||'No response returned.',data.tool_calls||[]);history.push({role:'assistant',text:data.reply||''});
+  }catch(e){pending.remove();error.textContent=e.message||'Could not reach ShopScope AI.';}
+  finally{busy=false;send.disabled=false;input.disabled=false;input.focus();}
+ }
+ form.addEventListener('submit',e=>{e.preventDefault();const v=input.value;input.value='';submit(v);});
+ list.addEventListener('click',e=>{const b=e.target.closest('[data-prompt]');if(b)submit(b.dataset.prompt);});
+ clear.addEventListener('click',()=>{history=[];list.innerHTML='';const wrap=document.createElement('div');wrap.className='suggested-prompts';wrap.innerHTML='<button class="suggested-prompt-card" type="button" data-prompt="How are my sales performing?">How are my sales performing? ↗</button><button class="suggested-prompt-card" type="button" data-prompt="Which products need restocking?">Which products need restocking? ↗</button>';list.append(wrap);clear.hidden=true;error.textContent='';});
+ document.getElementById('ask-hero')?.addEventListener('mousemove',e=>{const r=e.currentTarget.getBoundingClientRect(),g=e.currentTarget.querySelector('.cursor-glow');if(g){g.style.left=(e.clientX-r.left)+'px';g.style.top=(e.clientY-r.top)+'px';}});
+})();
+</script>
+{% endblock %}

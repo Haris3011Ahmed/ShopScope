@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}Sign in · ShopScope{% endblock %}
+{% block body %}
+<div class="auth-screen">
+  {% include 'partials/canvas.html' %}
+  <div class="auth-layout">
+    <section class="auth-showcase" aria-label="ShopScope overview">
+      <div class="auth-brand"><span class="auth-brand-mark">{{ render_icon('chart', 19) }}</span><span>ShopScope</span></div>
+      <div class="auth-showcase-copy">
+        <span class="auth-kicker">{{ render_icon('sparkles', 14) }} YOUR BUSINESS, IN FOCUS</span>
+        <h1>Make every<br><span>move count.</span></h1>
+        <p>One clear view of your inventory, sales, and the next opportunity waiting in your store.</p>
+      </div>
+      <div class="auth-preview" aria-hidden="true">
+        <div class="auth-preview-head"><div><span class="auth-preview-label">STORE PULSE</span><strong>Today at a glance</strong></div><span class="auth-live"><i></i> LIVE VIEW</span></div>
+        <div class="auth-preview-stats">
+          <div class="auth-preview-stat"><span>{{ render_icon('dollar', 15) }} SALES</span><strong>In real time</strong><small>{{ render_icon('trending', 12) }} Always up to date</small></div>
+          <div class="auth-preview-stat"><span>{{ render_icon('package', 15) }} INVENTORY</span><strong>In your control</strong><small>Every item accounted for</small></div>
+        </div>
+        <div class="auth-chart"><div class="auth-chart-grid"><i></i><i></i><i></i><i></i></div><svg viewBox="0 0 520 100" preserveAspectRatio="none"><defs><linearGradient id="authChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".3"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><path class="auth-chart-area" d="M0 78 C40 68 52 82 92 58 S145 66 184 46 S242 60 280 31 S341 47 378 28 S434 42 470 15 S500 25 520 5 V100 H0Z"/><path class="auth-chart-line" d="M0 78 C40 68 52 82 92 58 S145 66 184 46 S242 60 280 31 S341 47 378 28 S434 42 470 15 S500 25 520 5"/></svg></div>
+        <div class="auth-preview-foot"><span>YOUR STORE AT A GLANCE</span><span>BUILT FOR WHAT'S NEXT&nbsp; {{ render_icon('arrow-right', 12) }}</span></div>
+      </div>
+      <div class="auth-showcase-foot"><span>CLARITY FOR EVERY CORNER OF YOUR BUSINESS</span><span>01 — 03</span></div>
+    </section>
+    <section class="auth-panel-wrap">
+      <div class="auth-card">
+        <div class="auth-mobile-brand"><span class="auth-brand-mark">{{ render_icon('chart', 19) }}</span><span>ShopScope</span></div>
+        <div class="auth-wordmark"><span class="auth-kicker">WELCOME BACK</span><h2 class="font-display">Your store awaits.</h2><p>Sign in to pick up where you left off.</p></div>
+        <form class="auth-form" method="post" action="{{ url_for('web.login') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label for="username">Username</label><input class="input" id="username" name="username" autocomplete="username" placeholder="Enter your username" required></div>
+          <div class="field"><label for="password">Password</label><input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required></div>
+          <button class="btn btn-lg" type="submit">Sign in {{ render_icon('arrow-right', 17) }}</button>
+        </form>
+        {% if config.ENABLE_DEMO_LOGIN %}<form method="post" action="{{ url_for('web.demo_login') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="auth-guest-button" type="submit">Enter as guest</button></form>{% endif %}
+        <div class="auth-secure">{{ render_icon('shield', 15) }}<span>Your workspace is private and secure</span></div>
+        <div class="auth-card-foot"><span>SHOP SCOPE</span><span>BUSINESS, IN BETTER FOCUS.</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

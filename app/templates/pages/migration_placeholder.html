@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}{{ page_title }} · ShopScope{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% include 'partials/canvas.html' %}
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><img class="sidebar-brand-logo" src="{{ url_for('static', filename='images/shopscope-logo.svg') }}" alt=""><span>ShopScope</span><span class="sidebar-brand-ai">AI</span></div>
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      {% for label, href, icon, roles in nav_items %}{% if current_user.role in roles %}
+      <a class="nav-item {% if active_page == href[1:] %}active{% endif %}" href="{{ href }}" title="{{ label }}"><span class="nav-icon">{{ render_icon(icon, 18) }}</span><span class="nav-label">{{ label }}</span></a>
+      {% endif %}{% endfor %}
+    </nav>
+    <div class="sidebar-footer"><button class="collapse-btn" id="sidebar-toggle" type="button" title="Collapse sidebar">«</button></div>
+  </aside>
+  <div class="main-col">
+    <header class="topbar"><span class="topbar-user">{{ current_user.full_name }} · {{ current_user.role|replace('_',' ') }}</span><form method="post" action="{{ url_for('web.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="topbar-action" type="submit">{{ render_icon('logout', 16) }} Log out</button></form><form method="post" action="{{ url_for('web.delete_my_account') }}" onsubmit="return confirm('Delete your account? Your account will be deactivated and your personal details removed. Transaction history will be retained.');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="topbar-action topbar-action-danger" type="submit">{{ render_icon('trash', 16) }} Delete account</button></form></header>
+    <main class="content"><div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> SHOPSCOPE</span><h1 class="page-header-title">{{ page_title }}</h1><p class="page-header-sub">{{ page_description }}</p></div></div>
+      <section class="panel migration-notice"><span class="auth-kicker">MIGRATION IN PROGRESS</span><h2>This module is being rebuilt.</h2><p>The original implementation is preserved in <code>legacy/</code>. This page will be connected to the migrated Flask services before the module is considered complete.</p></section>
+    </main>
+  </div>
+</div>
+{% endblock %}

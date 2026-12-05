@@ -1,0 +1,76 @@
+/* ================= POS: premium card shape ================= */
+.product-card-v2 {
+  border-radius: 20px;
+  background: linear-gradient(165deg, var(--surface-1), var(--surface-2));
+  padding: 12px;
+}
+.product-card-v2:hover:not(:disabled) {
+  box-shadow: 0 20px 40px -18px var(--accent-soft-strong);
+  border-color: var(--accent);
+}
+.product-thumb-v2 { border-radius: 16px; }
+.product-thumb-v2::after {
+  content: ""; position: absolute; inset: 0; border-radius: 16px;
+  background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.16) 50%, transparent 70%);
+  background-size: 250% 250%; background-position: -100% -100%; opacity: 0; pointer-events: none;
+}
+.product-card-v2:hover .product-thumb-v2::after { opacity: 1; background-position: 100% 100%; transition: background-position 0.6s ease, opacity 0.2s ease; }
+
+.price-tag {
+  position: absolute; top: 8px; right: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--surface-0);
+  font-weight: 700; font-size: 11.5px; padding: 3px 8px; border-radius: 100px;
+  box-shadow: 0 4px 10px -2px rgba(0,0,0,0.3);
+}
+
+/* ================= POS hero ================= */
+.pos-hero { grid-template-columns: 1fr auto; gap: 20px; padding: 6px 0 24px; }
+.pos-hero .dash-illustration svg { width: 140px; height: 140px; }
+
+/* ================= POS illustration motion ================= */
+.cart-handle { opacity: 0; stroke-dasharray: 46; stroke-dashoffset: 46; animation: handleDraw 0.5s ease 0.15s forwards; }
+@keyframes handleDraw { to { opacity: 1; stroke-dashoffset: 0; } }
+.cart-body { opacity: 0; transform-origin: bottom; animation: crateDrop 0.55s cubic-bezier(.34,1.56,.64,1) 0.3s forwards; }
+.cart-wheel { opacity: 0; transform-origin: center; animation: orgNodeIn 0.4s cubic-bezier(.34,1.56,.64,1) forwards; }
+.cart-wheel-a { animation-delay: 0.6s; } .cart-wheel-b { animation-delay: 0.7s; }
+.item-chip { opacity: 0; transform-origin: center; animation: orgNodeIn 0.35s cubic-bezier(.34,1.56,.64,1) forwards; }
+.item-chip-1 { animation-delay: 0.85s; } .item-chip-2 { animation-delay: 0.95s; } .item-chip-3 { animation-delay: 1.05s; }
+.scan-beam { opacity: 0; animation: scanFadeIn 0.3s ease 1.15s forwards, scanSweep 2.6s ease-in-out 1.45s infinite; }
+@keyframes scanFadeIn { to { opacity: 0.7; } }
+@keyframes scanSweep { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(110px); } }
+
+/* ================= Cart panel: epic styling ================= */
+.cart-panel {
+  background: linear-gradient(165deg, color-mix(in srgb, var(--text-primary) 4%, var(--surface-1)), var(--surface-1));
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--hairline), 0 24px 60px -24px rgba(0,0,0,0.5), 0 0 50px -14px var(--accent-soft-strong);
+}
+.cart-header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.cart-header-row .cart-title { margin-bottom: 0; }
+.cart-header-icon {
+  width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+  color: var(--accent);
+}
+.cart-header-icon::after {
+  content: ""; position: absolute; inset: -6px; z-index: -1; border-radius: 13px; filter: blur(5px);
+  background: radial-gradient(circle, var(--accent-soft-strong), transparent 70%);
+  animation: iconPulse 2.6s ease-in-out infinite;
+}
+.cart-count-badge {
+  margin-left: auto; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--surface-0);
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 100px;
+}
+.cart-empty-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 30px; }
+.cart-empty-icon-circle {
+  width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: var(--accent); background: radial-gradient(circle, var(--accent-soft-strong), transparent 70%);
+}
+
+/* ================= Returns illustration motion ================= */
+.undo-arrow { opacity: 0; stroke-dasharray: 220; stroke-dashoffset: 220; animation: undoDraw 0.7s cubic-bezier(.16,.68,.43,.99) 0.15s forwards; }
+@keyframes undoDraw { to { opacity: 1; stroke-dashoffset: 0; } }
+.undo-arrowhead { opacity: 0; animation: fadeInSimple 0.3s ease 0.8s forwards; }
+.return-box { opacity: 0; transform-origin: center; animation: crateDrop 0.5s cubic-bezier(.34,1.56,.64,1) 0.35s forwards; }
+.return-box-strap { opacity: 0; animation: strapIn 0.3s ease 0.65s forwards; }
