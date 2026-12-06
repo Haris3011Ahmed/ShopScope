@@ -1,0 +1,100 @@
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid transparent;
+  font-size: 14px; font-weight: 500; cursor: pointer;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: var(--surface-0);
+  box-shadow: 0 0 0 rgba(0,0,0,0);
+  transition: box-shadow 0.2s ease, transform 0.1s ease, opacity 0.15s ease;
+}
+.btn:hover { box-shadow: 0 8px 22px -8px var(--accent-soft-strong); transform: translateY(-1px); }
+.btn:active { transform: scale(0.97) translateY(0); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; }
+.btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
+.btn-lg { height: 48px; padding: 0 22px; font-size: 15px; }
+.btn-outline { background: transparent; color: var(--text-primary); border-color: var(--hairline); box-shadow: none; }
+.btn-outline:hover { background: var(--surface-2); box-shadow: none; transform: none; }
+.btn-ghost { background: transparent; color: var(--text-muted); box-shadow: none; }
+.btn-ghost:hover { background: var(--surface-2); color: var(--text-primary); box-shadow: none; transform: none; }
+.btn-danger { background: linear-gradient(135deg, var(--danger), color-mix(in srgb, var(--danger) 70%, black)); color: #fff; }
+.btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 8px; }
+
+/* ---------- inputs ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+.input, .select-native {
+  height: 40px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--hairline); background: var(--surface-2); color: var(--text-primary);
+  font-size: 14px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input::placeholder { color: var(--text-muted); }
+.input:focus, .select-native:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-strong); }
+textarea.input { height: auto; min-height: 80px; padding: 10px 12px; resize: vertical; }
+
+/* ---------- badge ---------- */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
+  border-radius: 100px; font-size: 12px; font-weight: 500;
+  background: var(--surface-2); color: var(--text-primary);
+}
+.badge-accent { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: var(--surface-0); box-shadow: 0 0 12px -3px var(--accent-soft-strong); }
+.badge-success { background: color-mix(in srgb, var(--success) 20%, transparent); color: var(--success); }
+.badge-danger  { background: color-mix(in srgb, var(--danger) 20%, transparent); color: var(--danger); }
+
+/* ---------- table ---------- */
+.table-wrap { width: 100%; overflow-x: auto; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th {
+  text-align: left; font-family: var(--font-body); font-size: 10px;
+  letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted);
+  padding: 10px 8px; border-bottom: 2px solid var(--accent);
+}
+table.t td { padding: 12px 8px; border-bottom: 1px solid var(--hairline); }
+table.t tr:hover td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+.t-row-in { opacity: 0; animation: rowIn 0.35s ease forwards; }
+@keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ---------- modal ---------- */
+.modal-overlay {
+  position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center; z-index: 50;
+  animation: fadeIn 0.18s ease forwards;
+}
+.modal-panel {
+  width: 100%; max-width: 440px; max-height: 86vh; overflow-y: auto;
+  background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 16px;
+  padding: 26px; position: relative;
+  animation: modalIn 0.22s cubic-bezier(.16,.68,.43,.99) forwards;
+}
+.modal-panel::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(90deg, var(--accent3), var(--accent), var(--accent2));
+}
+@keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal-close { position: absolute; top: 18px; right: 18px; color: var(--text-muted); background: none; border: none; cursor: pointer; }
+.modal-title { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin-bottom: 18px; }
+
+/* ---------- glass panel ---------- */
+.panel {
+  padding: 26px 28px 20px; border-radius: 18px; overflow: hidden;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--text-primary) 5%, transparent), transparent);
+  border: 1px solid var(--hairline); backdrop-filter: blur(12px);
+  position: relative; z-index: 1;
+}
+.panel::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--accent3), var(--accent), var(--accent2));
+}
+.panel h2 {
+  font-size: 15px; font-weight: 600; margin-bottom: 20px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--hairline); display: flex; align-items: center; gap: 8px;
+}
+.panel h2::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+/* ---------- inline success note ---------- */
+.success-note { display: flex; align-items: center; gap: 6px; color: var(--success); font-size: 13px; opacity: 0; animation: statIn 0.3s ease forwards; }
+@keyframes statIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }

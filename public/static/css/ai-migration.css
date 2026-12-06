@@ -1,0 +1,2 @@
+/* Small server-rendered integration adjustments; original AI styles remain untouched. */
+#projection-drawer[hidden] { display: none !important; }
