@@ -1,0 +1,3 @@
+
+[tool.vercel.scripts]
+build = "bash scripts/build_market_basket.sh"

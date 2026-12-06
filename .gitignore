@@ -5,3 +5,13 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .DS_Store
+
+# Local database backups
+*.dump
+*.backup
+
+# Compiled C++ binaries
+app/cpp/market_basket
+app/cpp/market_basket.exe
+
+shopscope_backup.dump
