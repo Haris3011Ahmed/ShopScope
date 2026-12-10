@@ -13,6 +13,8 @@ from app.services.user_service import (
     list_users, create_user, update_user, UsernameTakenError,
     UserNotFoundError, SelfChangeError,
 )
+from app.services.cpp_summary_service import summarize as cpp_summarize
+from app.services.cpp_inventory_service import filter_products as cpp_filter_products
 
 ops_bp = Blueprint("operations", __name__)
 
@@ -65,13 +67,11 @@ def expenses():
             flash("Enter a valid category, positive amount and date.", "error")
     date_from, date_to = _date_arg(request.args.get("date_from")), _date_arg(request.args.get("date_to"))
     rows = list_expenses(db.session, date_from, date_to)
-    total = sum(float(e.amount) for e in rows)
-    by_category = {}
-    for row in rows:
-        by_category[row.category] = by_category.get(row.category, 0) + float(row.amount)
+    expense_summary = cpp_summarize((row.category, row.amount) for row in rows)
+    total = expense_summary["total"]
     return render_template("pages/expenses.html", expenses=rows, total=total,
-        average=total / len(rows) if rows else 0, highest=max((e.amount for e in rows), default=0),
-        by_category=sorted(by_category.items(), key=lambda pair: pair[1], reverse=True),
+        average=expense_summary["average"], highest=expense_summary["highest"],
+        by_category=expense_summary["groups"],
         date_from=request.args.get("date_from", ""), date_to=request.args.get("date_to", ""), today=date.today().isoformat(),
         active_page="expenses", nav_items=_nav_items())
 
@@ -168,34 +168,31 @@ def analytics():
     sales = list(db.session.execute(select(Sale).order_by(Sale.created_at)).scalars().all())
     products = list(db.session.execute(select(Product).where(Product.is_active.is_(True))).scalars().all())
     expenses = list_expenses(db.session)
-    # Use sale-time unit_cost snapshots so historical gross profit is not distorted
-    # when the current weighted-average product cost changes later.
-    revenue = sum(float(s.total_amount) for s in sales)
-    cogs = sum(float(i.unit_cost or 0) * i.quantity for s in sales for i in s.items)
-    total_expenses = sum(float(e.amount) for e in expenses)
+    # C++ calculates KPI totals and grouped revenue; sale-time cost snapshots stay authoritative.
+    revenue = cpp_summarize(("Revenue", s.total_amount) for s in sales)["total"]
+    cogs = cpp_summarize(("COGS", (i.unit_cost or 0) * i.quantity) for s in sales for i in s.items)["total"]
+    total_expenses = cpp_summarize(("Expenses", e.amount) for e in expenses)["total"]
     gross_profit = revenue - cogs
-    inventory_value = sum(float(p.sell_price) * p.stock_quantity for p in products)
-    category_revenue, daily_revenue, product_revenue = {}, {}, {}
+    inventory_value = cpp_summarize(("Inventory", p.sell_price * p.stock_quantity) for p in products)["total"]
+    category_rows, day_rows, product_rows = [], [], []
     for sale in sales:
         day = sale.created_at.date().isoformat() if sale.created_at else "Unknown"
-        daily_revenue[day] = daily_revenue.get(day, 0) + float(sale.total_amount)
+        day_rows.append((day, sale.total_amount))
         for item in sale.items:
             product = item.product
             category = product.category.name if product and product.category else "Uncategorized"
-            category_revenue[category] = category_revenue.get(category, 0) + float(item.subtotal)
-            key = (product.name if product else f"Product #{item.product_id}", category)
-            product_revenue[key] = product_revenue.get(key, 0) + float(item.subtotal)
-    top_products = sorted(
-        [{"name": k[0], "category": k[1], "revenue": v} for k, v in product_revenue.items()],
-        key=lambda x: x["revenue"], reverse=True
-    )[:5]
-    trend = sorted(daily_revenue.items())[-30:]
-    category_data = sorted(category_revenue.items(), key=lambda x: x[1], reverse=True)
+            category_rows.append((category, item.subtotal))
+            pname = product.name if product else f"Product #{item.product_id}"
+            product_rows.append((pname + "\x1f" + category, item.subtotal))
+    trend = sorted(cpp_summarize(day_rows)["groups"])[-30:]
+    category_data = cpp_summarize(category_rows)["groups"]
+    product_groups = cpp_summarize(product_rows)["groups"][:5]
+    top_products = [{"name": key.split("\x1f", 1)[0], "category": key.split("\x1f", 1)[1], "revenue": value} for key, value in product_groups]
     return render_template("pages/analytics.html",
         revenue=revenue, cogs=cogs, gross_profit=gross_profit, total_expenses=total_expenses,
         net_profit=gross_profit-total_expenses, inventory_value=inventory_value,
         category_data=category_data, trend=trend, top_products=top_products,
-        low_stock_count=sum(1 for p in products if p.stock_quantity <= p.min_threshold),
+        low_stock_count=len(cpp_filter_products(products, low_stock_only=True)),
         product_count=len(products), active_page="analytics", nav_items=_nav_items())
 
 

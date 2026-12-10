@@ -80,7 +80,7 @@ def analyse_market_basket(db_session, min_support=0.02, min_confidence=0.15):
                 "min_confidence": min_confidence}
 
     binary = _ensure_binary()
-    result = subprocess.run([str(binary)], input="\n".join(lines) + "\n",
+    result = subprocess.run([str(binary), str(min_support), str(min_confidence)], input="\n".join(lines) + "\n",
                             capture_output=True, text=True, timeout=30)
     if result.returncode:
         raise MarketBasketError(result.stderr.strip() or "C++ analysis failed")
@@ -94,17 +94,12 @@ def analyse_market_basket(db_session, min_support=0.02, min_confidence=0.15):
         total = int(row["transactions"])
         if not total or not a_count or not b_count:
             continue
-        support = pair_count / total
-        if support < min_support:
-            continue
-        for source_id, target_id, source_count, target_count in (
-            (int(row["product_a"]), int(row["product_b"]), a_count, b_count),
-            (int(row["product_b"]), int(row["product_a"]), b_count, a_count),
+        support = float(row["support"])
+        for source_id, target_id, confidence, lift in (
+            (int(row["product_a"]), int(row["product_b"]), float(row["confidence_a"]), float(row["lift_a"])),
+            (int(row["product_b"]), int(row["product_a"]), float(row["confidence_b"]), float(row["lift_b"])),
         ):
-            confidence = pair_count / source_count
-            lift = confidence / (target_count / total)
-            if confidence >= min_confidence:
-                rules.append({
+            rules.append({
                     "source": names.get(source_id, f"Product #{source_id}"),
                     "target": names.get(target_id, f"Product #{target_id}"),
                     "support": support,

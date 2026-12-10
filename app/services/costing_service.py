@@ -23,10 +23,21 @@ def recalculate_average_cost(
     if current_avg_cost < 0 or new_unit_cost < 0:
         raise ValueError("Costs cannot be negative.")
 
-    if new_qty == 0:
-        return float(current_avg_cost)
-    if current_stock == 0:
-        return float(new_unit_cost)
+    import os
+    import shutil
+    import subprocess
+    from pathlib import Path
 
-    total_value = current_stock * current_avg_cost + new_qty * new_unit_cost
-    return total_value / (current_stock + new_qty)
+    source = Path(__file__).resolve().parents[1] / "cpp" / "costing.cpp"
+    binary = source.with_name("costing.exe" if os.name == "nt" else "costing")
+    if not binary.exists():
+        compiler = shutil.which("g++") or shutil.which("clang++")
+        if not compiler:
+            raise RuntimeError("C++ compiler not found. Build the ShopScope C++ engines first.")
+        result = subprocess.run([compiler, "-std=c++17", "-O2", str(source), "-o", str(binary)], capture_output=True, text=True, timeout=60)
+        if result.returncode:
+            raise RuntimeError(result.stderr.strip() or "Could not compile costing engine")
+    result = subprocess.run([str(binary), str(current_stock), str(current_avg_cost), str(new_qty), str(new_unit_cost)], capture_output=True, text=True, timeout=10)
+    if result.returncode:
+        raise RuntimeError("C++ costing engine failed")
+    return float(result.stdout)
