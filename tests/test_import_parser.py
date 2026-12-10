@@ -4,7 +4,7 @@ from app.services.import_parser import parse_import_file, ImportParseError
 def test_csv_import_accepts_documented_aliases_and_defaults():
     data = parse_import_file(
         "stock.csv",
-        b"product,department,cost,price,qty\\nTea,Pantry,12,18,4\\n",
+        b"product,department,cost,price,qty\nTea,Pantry,12,18,4\n",
     )
     assert data.categories == ["Pantry"]
     row = data.products[0]
@@ -16,7 +16,7 @@ def test_csv_import_accepts_documented_aliases_and_defaults():
 
 def test_csv_import_rejects_missing_sell_price():
     try:
-        parse_import_file("bad.csv", b"name,category\\nTea,Pantry\\n")
+        parse_import_file("bad.csv", b"name,category\nTea,Pantry\n")
     except ImportParseError as exc:
         assert "sell_price" in str(exc)
     else:

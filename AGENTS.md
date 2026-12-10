@@ -8,3 +8,7 @@
 6. Do not treat placeholder pages or demo login as completed production functionality.
 7. Design for Vercel's ephemeral function filesystem: database and uploaded files must use persistent external services.
 8. Add tests alongside each migrated feature; do not declare a module complete until behavior is verified.
+
+## Completion behavior
+
+When the user explicitly authorizes an implementation scope, complete all requested implementation work before responding. Do not stop after a partial subset or describe incomplete work as complete. If a real blocker prevents completion, finish all unaffected requested work first, then name the specific blocker and remaining scope.

@@ -5,6 +5,9 @@ from __future__ import annotations
 import csv
 import io
 import zipfile
+import os
+import shutil
+import subprocess
 from dataclasses import dataclass
 from xml.etree import ElementTree as ET
 
@@ -193,8 +196,33 @@ def _read_csv_rows(content: bytes) -> list[list[str]]:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
         text = content.decode("latin-1")
-    reader = csv.reader(io.StringIO(text))
-    return [row for row in reader if any(cell.strip() for cell in row)]
+    quoted = False
+    multiline = False
+    for index, char in enumerate(text):
+        if char == '"':
+            if quoted and index + 1 < len(text) and text[index + 1] == '"':
+                continue
+            quoted = not quoted
+        elif char == "\n" and quoted:
+            multiline = True
+            break
+    if multiline or "\t" in text:
+        # These valid CSV forms need a richer field-boundary protocol than TSV.
+        reader = csv.reader(io.StringIO(text))
+        return [row for row in reader if any(cell.strip() for cell in row)]
+    source = __import__("pathlib").Path(__file__).resolve().parents[1] / "cpp" / "csv_rows.cpp"
+    binary = source.with_name("csv_rows.exe" if os.name == "nt" else "csv_rows")
+    if not binary.exists():
+        compiler = shutil.which("g++") or shutil.which("clang++")
+        if not compiler:
+            raise ImportParseError("C++ compiler not found; build ShopScope C++ engines first.")
+        built = subprocess.run([compiler, "-std=c++17", "-O2", str(source), "-o", str(binary)], capture_output=True, text=True, timeout=60)
+        if built.returncode:
+            raise ImportParseError(built.stderr.strip() or "Could not compile CSV parser")
+    parsed = subprocess.run([str(binary)], input=text, capture_output=True, text=True, timeout=30)
+    if parsed.returncode:
+        raise ImportParseError("C++ CSV parser failed")
+    return [line.split("\t") for line in parsed.stdout.splitlines() if any(cell.strip() for cell in line.split("\t"))]
 
 
 def _rows_to_import_data(

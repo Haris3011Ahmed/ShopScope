@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.models import Category, Product
+from app.services.cpp_inventory_service import filter_products
 
 
 class ProductNotFoundError(Exception): pass
@@ -12,15 +13,8 @@ class CategoryExistsError(Exception): pass
 
 def list_products(db_session, *, category_id=None, search=None, low_stock_only=False, include_inactive=False):
     query = select(Product)
-    if not include_inactive:
-        query = query.where(Product.is_active.is_(True))
-    if category_id is not None:
-        query = query.where(Product.category_id == category_id)
-    if search:
-        query = query.where(Product.name.icontains(search.strip(), autoescape=True))
-    if low_stock_only:
-        query = query.where(Product.stock_quantity <= Product.min_threshold)
-    return list(db_session.execute(query.order_by(Product.name, Product.id)).scalars().all())
+    rows = list(db_session.execute(query.order_by(Product.name, Product.id)).scalars().all())
+    return filter_products(rows, category_id, (search or "").strip(), low_stock_only, include_inactive)
 
 
 def get_product(db_session, product_id):
