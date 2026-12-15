@@ -11,7 +11,7 @@ __pycache__/
 *.backup
 
 # Compiled C++ binaries
-app/cpp/market_basket
-app/cpp/market_basket.exe
+app/cpp/*.exe
 
 shopscope_backup.dump
+config.py
