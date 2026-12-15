@@ -64,4 +64,11 @@ ShopScope includes a C++17 pairwise market-basket engine at `app/cpp/market_bask
 
 On Windows, install a C++17 compiler such as MinGW-w64, add `g++` to PATH, and run `scripts\build_market_basket.bat` from the project root. On Linux/macOS with g++, run `bash scripts/build_market_basket.sh`. The Flask service can also compile the engine automatically when `g++` is available.
 
-To generate sample transactions from the products and cashier accounts currently in your database, run `python scripts/generate_demo_sales.py --receipts 240`. Upload `data/demo_sales_import.csv` from **Product Pair Insights**. The importer adds historical demo sales without changing stock quantities. Do not upload the same file more than once, because each import creates new receipts. The included CSV is a sample built from `shopscope_test_products.csv` and assumes product names match and the cashier username is `admin`; regenerate it against your live catalog if those differ.
+### Demo data
+
+`data/demo_catalog.csv` and `data/demo_sales.csv` are a matching demo store: 40 products in 9 categories and 900 receipts over the 150 days up to 14 December 2026, with common product pairs (bread and butter, tea and milk, chips and cola and so on). Regenerate them with `python scripts/generate_demo_dataset.py`.
+
+1. Import `data/demo_catalog.csv` on **Import Data**. This replaces the catalog and clears existing sales, returns and purchases.
+2. Import `data/demo_sales.csv` on **Product Pair Insights → Import historical sales**. Sales are added without changing stock. Receipts already imported are skipped, so uploading the file twice does not double the data. Unknown cashier usernames are attributed to the owner running the import.
+
+To build sales from your own live catalog instead, run `python scripts/generate_demo_sales.py --receipts 240` and import `data/demo_sales_import.csv` the same way.

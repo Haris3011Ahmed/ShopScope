@@ -1,0 +1,41 @@
+name,category,cost_price,sell_price,stock_quantity,min_threshold
+Basmati Rice 5kg,Staples,1650,1950,38,10
+Chakki Atta 10kg,Staples,1180,1380,22,8
+Cooking Oil 1L,Staples,520,610,45,12
+Desi Ghee 1kg,Staples,1850,2150,6,8
+White Sugar 1kg,Staples,150,175,60,20
+Red Lentils 1kg,Staples,290,340,30,10
+Iodised Salt 800g,Staples,45,60,70,15
+Fresh Milk 1L,Dairy & Eggs,210,240,40,15
+Farm Eggs (12),Dairy & Eggs,330,380,25,10
+Salted Butter 200g,Dairy & Eggs,360,420,14,6
+Plain Yogurt 1kg,Dairy & Eggs,230,270,18,8
+Cheddar Cheese Slices,Dairy & Eggs,480,560,4,5
+White Bread Large,Bakery,140,170,30,10
+Rusk 300g,Bakery,160,195,26,8
+Plain Cake Slice Pack,Bakery,210,250,12,5
+Black Tea 450g,Beverages,820,950,28,8
+Cola 1.5L,Beverages,170,210,48,15
+Mineral Water 1.5L,Beverages,75,100,80,20
+Mango Juice 1L,Beverages,230,280,20,8
+Instant Coffee 100g,Beverages,620,740,3,4
+Potato Chips Large,Snacks,90,120,55,15
+Chocolate Biscuits,Snacks,55,75,64,20
+Salted Peanuts 200g,Snacks,140,180,20,8
+Chocolate Bar,Snacks,95,130,40,12
+Spaghetti 500g,Pantry,210,260,24,8
+Tomato Ketchup 800g,Pantry,330,395,18,6
+Mayonnaise 500ml,Pantry,390,460,9,6
+Instant Noodles 5-pack,Pantry,230,280,42,12
+Biryani Masala,Pantry,95,120,35,10
+Toothpaste 150g,Personal Care,260,310,22,8
+Toothbrush Medium,Personal Care,110,150,30,10
+Shampoo 400ml,Personal Care,690,820,16,6
+Conditioner 400ml,Personal Care,710,850,5,6
+Bath Soap 3-pack,Personal Care,340,400,27,8
+Baby Diapers Size 4,Baby Care,2350,2700,10,4
+Baby Wipes 80,Baby Care,380,450,15,6
+Dishwashing Liquid 500ml,Household,260,310,21,8
+Laundry Detergent 1kg,Household,560,650,19,6
+Tissue Box,Household,140,180,33,10
+Garbage Bags Roll,Household,190,240,2,5
