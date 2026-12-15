@@ -38,3 +38,60 @@ def test_protected_page_redirects_to_login():
     response = client.get("/inventory")
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/login")
+
+
+def _demo_client():
+    client = _test_client()
+    client.post("/demo-login")
+    return client
+
+
+def test_demo_session_cannot_create_staff_accounts():
+    from app.models import User
+    client = _demo_client()
+    response = client.post("/staff", data={
+        "username": "intruder", "full_name": "Intruder", "password": "password123", "role": "owner",
+    })
+    assert response.status_code == 302
+    with client.application.app_context():
+        from app.extensions import db
+        assert db.session.query(User).count() == 0
+
+
+def test_demo_session_cannot_run_importer():
+    client = _demo_client()
+    response = client.post("/import", data={"confirm_replace": "yes"})
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/")
+
+
+def test_demo_session_writes_redirect_but_ai_stays_open():
+    client = _demo_client()
+    response = client.post("/inventory/categories", data={"name": "X"})
+    assert response.status_code == 302
+    # AI endpoints remain available to the read-only demo.
+    response = client.post("/api/ai/chat", json={})
+    assert response.status_code == 400
+
+
+def test_demo_cookie_stops_working_when_demo_is_disabled():
+    client = _demo_client()
+    client.application.config["ENABLE_DEMO_LOGIN"] = False
+    response = client.get("/inventory")
+    assert response.headers["Location"].endswith("/login")
+
+
+def test_deployment_refuses_to_start_without_secret_key(monkeypatch):
+    import pytest
+    from config import Config, DEV_SECRET_KEY
+
+    class Deployed(Config):
+        SECRET_KEY = DEV_SECRET_KEY
+        SQLALCHEMY_DATABASE_URI = "sqlite://"
+        SQLALCHEMY_ENGINE_OPTIONS = {}
+
+    monkeypatch.setenv("VERCEL", "1")
+    with pytest.raises(RuntimeError, match="SECRET_KEY"):
+        create_app(Deployed)
+    Deployed.SECRET_KEY = "x" * 40
+    assert create_app(Deployed) is not None

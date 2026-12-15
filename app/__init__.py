@@ -2,12 +2,15 @@
 from flask import Flask
 from dotenv import load_dotenv
 load_dotenv()
-from config import Config
+import os
+
+from config import DEV_SECRET_KEY, Config
 
 
 def create_app(config_object=Config):
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.config.from_object(config_object)
+    _require_real_secret_key(app)
 
     from app.extensions import csrf, db, migrate
     db.init_app(app)
@@ -49,3 +52,19 @@ def create_app(config_object=Config):
                 "category_colors": category_colors}
 
     return app
+
+
+def _require_real_secret_key(app):
+    """Refuse to serve a deployment whose session cookies could be forged.
+
+    The fallback key is public in this repository, so anyone could sign an
+    owner session with it. Vercel sets VERCEL=1 for every deployed function.
+    """
+    if app.testing or not os.getenv("VERCEL"):
+        return
+    key = app.config.get("SECRET_KEY") or ""
+    if key == DEV_SECRET_KEY or len(key) < 32:
+        raise RuntimeError(
+            "SECRET_KEY is missing or too short. Set a random value of at least "
+            "32 characters in the Vercel project's environment variables."
+        )

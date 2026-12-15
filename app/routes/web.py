@@ -1,4 +1,4 @@
-from flask import Blueprint, current_app, flash, g, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
@@ -45,8 +45,12 @@ def refresh_session_user():
     if not stored:
         return
     if stored.get("demo"):
+        if not current_app.config.get("ENABLE_DEMO_LOGIN", False):
+            # Demo login was switched off: old guest cookies must stop working.
+            session.clear()
+            return
         g.current_user = stored
-        return
+        return _block_demo_writes()
     user = db.session.get(User, stored.get("id"))
     if user is None or not user.is_active:
         session.clear()
@@ -54,6 +58,27 @@ def refresh_session_user():
     fresh = {"id": user.id, "username": user.username, "full_name": user.full_name, "role": user.role}
     session["user"] = fresh
     g.current_user = fresh
+
+
+# Requests a guest demo session may still POST: signing in or out, read-only
+# AI answers, and the appearance page (which only stores browser settings).
+_DEMO_ALLOWED_POSTS = {
+    "web.login", "web.demo_login", "web.logout", "web.delete_my_account",
+    "ai.chat_api", "ai.projection_api", "operations.appearance",
+}
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _block_demo_writes():
+    """Demo sessions act as owner, so every write must be refused centrally."""
+    if request.method in _SAFE_METHODS or request.endpoint in _DEMO_ALLOWED_POSTS:
+        return None
+    if request.endpoint == "returns.index" and request.form.get("action") == "lookup":
+        return None
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Demo sessions are read-only."}), 403
+    flash("Demo sessions are read-only. Sign in with a staff account to make changes.", "error")
+    return redirect(url_for("web.index"))
 
 
 def _role():

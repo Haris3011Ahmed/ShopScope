@@ -1,7 +1,10 @@
 import os
 
+DEV_SECRET_KEY = "local-development-only-change-me"
+
+
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "local-development-only-change-me")
+    SECRET_KEY = os.getenv("SECRET_KEY") or DEV_SECRET_KEY
     DATABASE_URL = os.getenv("DATABASE_URL", "")
     if DATABASE_URL.startswith("postgres://"):
         DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgres://"):]
