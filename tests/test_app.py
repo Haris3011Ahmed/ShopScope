@@ -86,7 +86,7 @@ def _deployed_config():
 
     class Deployed(Config):
         SECRET_KEY = DEV_SECRET_KEY
-        SQLALCHEMY_DATABASE_URI = "sqlite://"
+        SQLALCHEMY_DATABASE_URI = "postgresql+psycopg://user:pw@db.invalid/shopscope"
         SQLALCHEMY_ENGINE_OPTIONS = {}
 
     return Deployed
@@ -111,3 +111,14 @@ def test_preview_without_secret_key_boots_with_random_key(monkeypatch):
     assert app.config["SECRET_KEY"] != DEV_SECRET_KEY
     assert len(app.config["SECRET_KEY"]) >= 32
     assert app.test_client().get("/login").status_code == 200
+
+
+def test_deployment_without_database_url_fails_clearly(monkeypatch):
+    import pytest
+
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    Deployed = _deployed_config()
+    Deployed.SECRET_KEY = "a-real-secret"
+    Deployed.SQLALCHEMY_DATABASE_URI = "sqlite:///shopscope-local.db"
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        create_app(Deployed)

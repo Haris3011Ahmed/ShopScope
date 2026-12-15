@@ -12,6 +12,7 @@ def create_app(config_object=Config):
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.config.from_object(config_object)
     _require_real_secret_key(app)
+    _require_database_on_vercel(app)
 
     from app.extensions import csrf, db, migrate
     db.init_app(app)
@@ -77,3 +78,19 @@ def _require_real_secret_key(app):
         )
     app.logger.warning("SECRET_KEY is not set for this %s deployment; using a random key.", vercel_env)
     app.config["SECRET_KEY"] = secrets.token_hex(32)
+
+
+def _require_database_on_vercel(app):
+    """Fail with a clear message instead of a read-only filesystem error.
+
+    Without DATABASE_URL the app falls back to a local SQLite file, and
+    Flask-SQLAlchemy then tries to create an instance folder, which crashes on
+    Vercel's read-only filesystem with an unhelpful OSError.
+    """
+    if app.testing or not os.getenv("VERCEL_ENV"):
+        return
+    if str(app.config.get("SQLALCHEMY_DATABASE_URI", "")).startswith("sqlite"):
+        raise RuntimeError(
+            f"DATABASE_URL is not set for this {os.getenv('VERCEL_ENV')} deployment. "
+            "Add it in the Vercel project's environment variables for this environment."
+        )
