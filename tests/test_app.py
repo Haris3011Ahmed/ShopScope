@@ -81,8 +81,7 @@ def test_demo_cookie_stops_working_when_demo_is_disabled():
     assert response.headers["Location"].endswith("/login")
 
 
-def test_deployment_refuses_to_start_without_secret_key(monkeypatch):
-    import pytest
+def _deployed_config():
     from config import Config, DEV_SECRET_KEY
 
     class Deployed(Config):
@@ -90,8 +89,25 @@ def test_deployment_refuses_to_start_without_secret_key(monkeypatch):
         SQLALCHEMY_DATABASE_URI = "sqlite://"
         SQLALCHEMY_ENGINE_OPTIONS = {}
 
-    monkeypatch.setenv("VERCEL", "1")
+    return Deployed
+
+
+def test_production_refuses_to_start_without_secret_key(monkeypatch):
+    import pytest
+
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    Deployed = _deployed_config()
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app(Deployed)
-    Deployed.SECRET_KEY = "x" * 40
-    assert create_app(Deployed) is not None
+    Deployed.SECRET_KEY = "a-real-secret"
+    assert create_app(Deployed).config["SECRET_KEY"] == "a-real-secret"
+
+
+def test_preview_without_secret_key_boots_with_random_key(monkeypatch):
+    from config import DEV_SECRET_KEY
+
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    app = create_app(_deployed_config())
+    assert app.config["SECRET_KEY"] != DEV_SECRET_KEY
+    assert len(app.config["SECRET_KEY"]) >= 32
+    assert app.test_client().get("/login").status_code == 200

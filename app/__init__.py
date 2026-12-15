@@ -3,6 +3,7 @@ from flask import Flask
 from dotenv import load_dotenv
 load_dotenv()
 import os
+import secrets
 
 from config import DEV_SECRET_KEY, Config
 
@@ -55,16 +56,24 @@ def create_app(config_object=Config):
 
 
 def _require_real_secret_key(app):
-    """Refuse to serve a deployment whose session cookies could be forged.
+    """Never serve a deployment whose session cookies could be forged.
 
     The fallback key is public in this repository, so anyone could sign an
-    owner session with it. Vercel sets VERCEL=1 for every deployed function.
+    owner session with it. Vercel sets VERCEL_ENV on deployed functions:
+    production must have a real SECRET_KEY, while previews without one get a
+    random per-instance key so they still boot (sessions may reset between
+    instances there).
     """
-    if app.testing or not os.getenv("VERCEL"):
+    vercel_env = os.getenv("VERCEL_ENV")
+    if app.testing or not vercel_env:
         return
     key = app.config.get("SECRET_KEY") or ""
-    if key == DEV_SECRET_KEY or len(key) < 32:
+    if key and key != DEV_SECRET_KEY:
+        return
+    if vercel_env == "production":
         raise RuntimeError(
-            "SECRET_KEY is missing or too short. Set a random value of at least "
-            "32 characters in the Vercel project's environment variables."
+            "SECRET_KEY is not set. Add a long random SECRET_KEY to the Vercel "
+            "project's Production environment variables."
         )
+    app.logger.warning("SECRET_KEY is not set for this %s deployment; using a random key.", vercel_env)
+    app.config["SECRET_KEY"] = secrets.token_hex(32)
