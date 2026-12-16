@@ -14,6 +14,7 @@ _DUMMY_HASH = _passwords.hash("not-a-real-password")
 
 
 def authenticate_user(db_session, username: str, password: str) -> User | None:
+    """Check a username and password inside the current store (see app/tenancy.py)."""
     user = db_session.execute(select(User).where(User.username == username)).scalar_one_or_none()
     if user is None:
         _passwords.verify(password, _DUMMY_HASH)
@@ -21,6 +22,16 @@ def authenticate_user(db_session, username: str, password: str) -> User | None:
     if not _passwords.verify(password, user.hashed_password) or not user.is_active:
         return None
     return user
+
+
+def change_password(db_session, user: User, current: str, new: str) -> bool:
+    """Set a new password after checking the current one. Clears the temporary-password flag."""
+    if not _passwords.verify(current, user.hashed_password):
+        return False
+    user.hashed_password = _passwords.hash(new)
+    user.must_change_password = False
+    db_session.commit()
+    return True
 
 
 def delete_account(db_session, user: User) -> None:

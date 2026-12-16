@@ -2,8 +2,11 @@ from flask import Blueprint, current_app, flash, g, jsonify, redirect, render_te
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import User
-from app.services.auth_service import authenticate_user, delete_account
+from app.models import Business, User
+from app.services import store_service
+from app.services.auth_service import authenticate_user, change_password, delete_account
+from app.services.store_service import SignupError
+from app.tenancy import set_current_business
 
 web_bp = Blueprint("web", __name__)
 
@@ -18,6 +21,7 @@ NAV_ITEMS = [
     ("Analytics", "/analytics", "chart", ["owner"]),
     ("AI Insights", "/projections", "sparkles", ["owner"]),
     ("Ask ShopScope", "/ask", "message", ["owner"]),
+    ("Store Settings", "/store", "store", ["owner"]),
     ("Appearance", "/appearance", "palette", ["owner", "cashier", "stock_keeper"]),
 ]
 
@@ -38,31 +42,63 @@ PAGE_INFO = {
 
 @web_bp.before_app_request
 def refresh_session_user():
-    """Refresh the stored identity from the database on every authenticated request."""
+    """Select the signed-in user's store, then refresh their identity from the database.
+
+    Every query after this point only sees that store's rows (app/tenancy.py).
+    """
+    set_current_business(None)
     stored = session.get("user")
     g.current_user = None
+    g.store = None
     if not stored:
         return
+    store = db.session.get(Business, stored.get("business_id")) if stored.get("business_id") else None
+    if store is None:
+        # Signed in before stores existed, or the store is gone: sign in again with a store code.
+        session.clear()
+        return
+    set_current_business(store.id)
+    g.store = store_service.store_dict(store)
     if stored.get("demo"):
         if not current_app.config.get("ENABLE_DEMO_LOGIN", False):
             # Demo login was switched off: old guest cookies must stop working.
             session.clear()
+            set_current_business(None)
             return
         g.current_user = stored
         return _block_demo_writes()
     user = db.session.get(User, stored.get("id"))
     if user is None or not user.is_active:
         session.clear()
+        set_current_business(None)
+        g.store = None
         return
-    fresh = {"id": user.id, "username": user.username, "full_name": user.full_name, "role": user.role}
+    fresh = _session_user(user, store)
     session["user"] = fresh
     g.current_user = fresh
+    if user.must_change_password and request.endpoint not in _PASSWORD_CHANGE_ALLOWED:
+        return redirect(url_for("web.change_password_page"))
+
+
+@web_bp.teardown_app_request
+def _forget_store(exc):
+    set_current_business(None)
+
+
+def _session_user(user, store):
+    return {"id": user.id, "username": user.username, "full_name": user.full_name, "role": user.role,
+            "business_id": store.id, "store_code": store.code, "store_name": store.name,
+            "must_change_password": bool(user.must_change_password)}
+
+
+# A user holding a temporary password may only reach these until it is changed.
+_PASSWORD_CHANGE_ALLOWED = {"web.change_password_page", "web.logout", "static"}
 
 
 # Requests a guest demo session may still POST: signing in or out, read-only
 # AI answers, and the appearance page (which only stores browser settings).
 _DEMO_ALLOWED_POSTS = {
-    "web.login", "web.demo_login", "web.logout", "web.delete_my_account",
+    "web.login", "web.demo_login", "web.logout", "web.delete_my_account", "web.signup",
     "ai.chat_api", "ai.projection_api", "operations.appearance",
 }
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -98,39 +134,141 @@ def index():
 @web_bp.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
+        store_code = store_service.normalise_code(request.form.get("store_code"))
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
-        if not username or not password:
-            flash("Enter your username and password.", "error")
-            return render_template("auth/login.html"), 400
+        if not store_code or not username or not password:
+            flash("Enter your store code, username and password.", "error")
+            return render_template("auth/login.html", store_code=store_code), 400
         try:
+            store = store_service.find_store(db.session, store_code)
+            set_current_business(store.id if store else None)
+            # With no matching store the lookup still runs (and matches nothing),
+            # so a wrong store code takes as long as a wrong password.
             user = authenticate_user(db.session, username, password)
         except SQLAlchemyError:
             db.session.rollback()
             current_app.logger.exception("Login database query failed")
             flash("ShopScope could not reach its database. Please try again.", "error")
-            return render_template("auth/login.html"), 503
-        if user is None:
-            flash("Invalid username or password.", "error")
-            return render_template("auth/login.html"), 401
+            return render_template("auth/login.html", store_code=store_code), 503
+        if store is None or user is None:
+            flash("Invalid store code, username or password.", "error")
+            return render_template("auth/login.html", store_code=store_code), 401
         session.clear()
         session.permanent = True
-        session["user"] = {"id": user.id, "username": user.username, "full_name": user.full_name, "role": user.role}
+        session["user"] = _session_user(user, store)
+        if user.must_change_password:
+            return redirect(url_for("web.change_password_page"))
         return redirect(url_for("web.index"))
-    return render_template("auth/login.html")
+    return render_template("auth/login.html", store_code=store_service.normalise_code(request.args.get("store")))
+
+
+def _signup_choices():
+    return {"business_types": store_service.BUSINESS_TYPES, "countries": store_service.COUNTRIES,
+            "currencies": store_service.CURRENCIES, "timezones": store_service.TIMEZONES,
+            "starter_categories": store_service.STARTER_CATEGORIES}
+
+
+@web_bp.route("/signup", methods=["GET", "POST"])
+def signup():
+    """Anyone can register a store. They get a store code to sign in with from then on."""
+    if request.method == "POST":
+        if request.form.get("website"):
+            # Honeypot field that people never see; bots fill it in.
+            return redirect(url_for("web.login"))
+        try:
+            details = store_service.validate_store_details(request.form)
+            owner = store_service.validate_owner(request.form)
+            store = store_service.register_store(db.session, details, owner,
+                                                 starter_categories=request.form.get("starter_categories") == "yes")
+        except SignupError as exc:
+            db.session.rollback()
+            flash(str(exc), "error")
+            return render_template("auth/signup.html", form=request.form, **_signup_choices()), 400
+        session.clear()
+        session["new_store"] = {"code": store.code, "name": store.name, "username": owner[1]}
+        return redirect(url_for("web.signup_done"))
+    return render_template("auth/signup.html", form={}, **_signup_choices())
+
+
+@web_bp.get("/signup/done")
+def signup_done():
+    new_store = session.get("new_store")
+    if not new_store:
+        return redirect(url_for("web.signup"))
+    return render_template("auth/signup_done.html", new_store=new_store)
+
 
 @web_bp.post("/demo-login")
 def demo_login():
     if not current_app.config.get("ENABLE_DEMO_LOGIN", False):
         return redirect(url_for("web.login"))
+    store = store_service.find_store(db.session, current_app.config.get("DEMO_STORE_CODE"))
+    if store is None:
+        flash("The guest demo has no store set up yet (DEMO_STORE_CODE).", "error")
+        return redirect(url_for("web.login"))
     session.clear()
-    session["user"] = {"id": 0, "username": "guest", "full_name": "Guest Demo", "role": "owner", "demo": True}
+    session["user"] = {"id": 0, "username": "guest", "full_name": "Guest Demo", "role": "owner", "demo": True,
+                       "business_id": store.id, "store_code": store.code, "store_name": store.name}
     return redirect(url_for("web.index"))
+
+
+@web_bp.route("/account/password", methods=["GET", "POST"])
+def change_password_page():
+    user_data = session.get("user") or {}
+    if not user_data:
+        return redirect(url_for("web.login"))
+    if user_data.get("demo"):
+        flash("Demo sessions cannot change passwords.", "error")
+        return redirect(url_for("web.index"))
+    forced = bool(user_data.get("must_change_password"))
+    if request.method == "POST":
+        user = db.session.get(User, user_data.get("id"))
+        current = request.form.get("current_password", "")
+        new = request.form.get("new_password", "")
+        if user is None:
+            session.clear()
+            return redirect(url_for("web.login"))
+        if len(new) < 8:
+            flash("The new password must have at least 8 characters.", "error")
+        elif new != request.form.get("new_password_confirm", ""):
+            flash("The two new passwords do not match.", "error")
+        elif new == current:
+            flash("Choose a password that is different from the current one.", "error")
+        elif not change_password(db.session, user, current, new):
+            flash("The current password is not correct.", "error")
+        else:
+            session["user"] = {**user_data, "must_change_password": False}
+            flash("Password changed.", "success")
+            return redirect(url_for("web.index"))
+    return render_template("pages/password.html", forced=forced, active_page="password", nav_items=NAV_ITEMS)
+
+
+@web_bp.route("/store", methods=["GET", "POST"])
+def store_settings():
+    user_data = session.get("user") or {}
+    if not user_data:
+        return redirect(url_for("web.login"))
+    if user_data.get("role") != "owner":
+        return redirect(url_for("web.index"))
+    store = db.session.get(Business, user_data.get("business_id"))
+    if request.method == "POST":
+        try:
+            store_service.update_store(db.session, store, store_service.validate_store_details(request.form))
+            flash("Store settings saved.", "success")
+            return redirect(url_for("web.store_settings"))
+        except SignupError as exc:
+            db.session.rollback()
+            flash(str(exc), "error")
+    return render_template("pages/store.html", store=store, active_page="store", nav_items=NAV_ITEMS,
+                           **_signup_choices())
 
 @web_bp.post("/logout")
 def logout():
+    code = (session.get("user") or {}).get("store_code")
     session.clear()
-    return redirect(url_for("web.login"))
+    # Keep the store code filled in for the next person at this till.
+    return redirect(url_for("web.login", store=code) if code else url_for("web.login"))
 
 
 @web_bp.post("/account/delete")

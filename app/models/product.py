@@ -5,6 +5,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    UniqueConstraint,
     Integer,
     String,
     func,
@@ -12,17 +13,19 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.models.business import TenantMixin
 from app.models.base import MONEY, UNIT_COST, Base
 
 
-class Category(Base):
+class Category(TenantMixin, Base):
     __tablename__ = "categories"
+    __table_args__ = (UniqueConstraint("business_id", "name", name="uq_categories_business_name"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(100), unique=True)
+    name: Mapped[str] = mapped_column(String(100))
 
 
-class Product(Base):
+class Product(TenantMixin, Base):
     __tablename__ = "products"
     __table_args__ = (
         # Safety nets inside the database itself, in case any code has a bug.

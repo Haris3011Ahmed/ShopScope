@@ -3,6 +3,8 @@
 * The C++ engine is compiled once per test run (with AddressSanitizer where the
   compiler supports it, so memory errors and leaks fail the tests).
 * Tests marked `postgres` run against TEST_DATABASE_URL and are skipped without it.
+  They connect as a role that is not a superuser, with row-level security
+  switched on exactly as the migration does, so the policies are really tested.
 """
 import os
 import shutil
@@ -46,6 +48,32 @@ class PostgresConfig:
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
 
 
+RLS_TEST_ROLE = "shopscope_rls_test"
+
+
+def make_store(code="STORE1", name="Test Store", currency="PKR", timezone="Asia/Karachi"):
+    """Create a store (the current app context's database) and return it."""
+    from app.extensions import db
+    from app.models import Business
+    store = Business(code=code, name=name, business_type="General Store", country="PK",
+                     currency=currency, timezone=timezone)
+    db.session.add(store)
+    db.session.commit()
+    return store
+
+
+def _prepare_rls_role(url):
+    """A login-less role the tests switch to, so row-level security is not bypassed."""
+    from sqlalchemy import create_engine, text
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        exists = conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": RLS_TEST_ROLE}).first()
+        if not exists:
+            conn.execute(text(f"CREATE ROLE {RLS_TEST_ROLE} NOLOGIN NOSUPERUSER NOBYPASSRLS"))
+        conn.execute(text(f"GRANT USAGE, CREATE ON SCHEMA public TO {RLS_TEST_ROLE}"))
+    engine.dispose()
+
+
 def _postgres_url():
     url = os.getenv("TEST_DATABASE_URL", "")
     for prefix in ("postgres://", "postgresql://"):
@@ -62,11 +90,21 @@ def pg_app():
     from app import create_app
     from app.extensions import db
 
-    config = type("Config", (PostgresConfig,), {"SQLALCHEMY_DATABASE_URI": url})
+    from sqlalchemy import text
+    from app.tenancy import TENANT_TABLES, rls_statements, set_current_business
+
+    _prepare_rls_role(url)
+    options = {"pool_pre_ping": True, "connect_args": {"options": f"-c role={RLS_TEST_ROLE}"}}
+    config = type("Config", (PostgresConfig,), {"SQLALCHEMY_DATABASE_URI": url, "SQLALCHEMY_ENGINE_OPTIONS": options})
     app = create_app(config)
     with app.app_context():
         db.drop_all()
         db.create_all()
+        with db.engine.begin() as conn:
+            for table in TENANT_TABLES:
+                for statement in rls_statements(table):
+                    conn.execute(text(statement))
         yield app
+        set_current_business(None)
         db.session.remove()
         db.drop_all()

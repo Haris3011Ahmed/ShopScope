@@ -1,6 +1,6 @@
 # ShopScope
 
-Inventory, point of sale and sales analytics for a shop, as a Flask web app on Vercel with a PostgreSQL (Neon) database and a C++ engine for the heavier calculations.
+Inventory, point of sale and sales analytics for any retail store, as a multi-store Flask web app on Vercel with a PostgreSQL (Neon) database and a C++ engine for the heavier calculations.
 
 ## Stack
 
@@ -16,8 +16,8 @@ Inventory, point of sale and sales analytics for a shop, as a Flask web app on V
 2. Create a `.env` with `SECRET_KEY` and `DATABASE_URL` (a PostgreSQL URL; leave it out to use a local SQLite file).
 3. Build the C++ engine: `bash scripts/build_engine.sh` (Windows with MinGW-w64: `scripts\build_engine.bat`).
 4. Create the tables: `flask --app api.index db upgrade`.
-5. Create the first owner account: `flask --app api.index create-owner` (it asks for a username, name and password).
-6. Run the app: `flask --app api.index run`.
+5. Run the app: `flask --app api.index run`, open `/signup` and register a store. You get a store code.
+6. Sign in with the store code, your username and your password.
 
 ### Settings
 
@@ -25,10 +25,26 @@ Inventory, point of sale and sales analytics for a shop, as a Flask web app on V
 | --- | --- |
 | `SECRET_KEY` | Signs session cookies. Required on Vercel production. |
 | `DATABASE_URL` | PostgreSQL connection string. Use Neon's pooled URL on Vercel. |
-| `BUSINESS_TIMEZONE` | IANA time zone used to group sales into days. Default `Asia/Karachi`. |
+| `BUSINESS_TIMEZONE` | Time zone given to the first store when the stores migration converts existing data. Each store sets its own afterwards. |
 | `CRON_SECRET` | Enables `GET /cron/engine` for scheduled engine runs (see below). |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | AI assistant. |
-| `ENABLE_DEMO_LOGIN` | Shows a read-only demo login. |
+| `ENABLE_DEMO_LOGIN`, `DEMO_STORE_CODE` | Shows a read-only guest login that opens the store with this code. |
+
+## Stores
+
+Anyone can register a store at `/signup` (store name, type, country, city, currency, time zone, phone, owner account, optional starter categories). The store gets a 6-character **store code**. Everyone at that store signs in with store code + username + password, so two stores can both have a user called `ali`.
+
+Every table except `businesses` has a `business_id`. Separation is enforced twice (`app/tenancy.py`):
+
+1. **In the app.** Each request selects the signed-in user's store. Every ORM query on a store-owned table is filtered to that store automatically, new rows are stamped with it, and writing a row into another store raises an error. With no store selected, queries match nothing.
+2. **In PostgreSQL.** Row-level security policies (`store_isolation`) reject other stores' rows, even for hand-written SQL. The app passes the current store with `set_config('app.business_id', ...)` at the start of each transaction. Roles that are superusers or have `BYPASSRLS` skip these policies; `flask --app api.index list-stores` says whether they apply to your database role.
+
+Owners add staff with a temporary password; the staff member must choose their own at first sign-in. Owners can rename the store and change its currency symbol and time zone under **Store Settings**.
+
+Commands:
+
+- `flask --app api.index list-stores`: every store with its code and counts.
+- `flask --app api.index create-owner --store-code CODE`: add an owner to a store (for example after a lock-out).
 
 ## Deploying
 
@@ -53,9 +69,9 @@ Course concepts covered: arrays (alias and bucket tables), structs, pointers (co
 
 The costing module runs from:
 
-- the **Recalculate now** button on Analytics,
-- `flask --app api.index engine-run`,
-- `GET /cron/engine` with the header `Authorization: Bearer $CRON_SECRET`. To schedule it on Vercel, set `CRON_SECRET` and add a cron for `/cron/engine` to the project (Vercel's Hobby plan allows one run per day).
+- the **Recalculate now** button on Analytics (that store only),
+- `flask --app api.index engine-run` (every store, one at a time),
+- `GET /cron/engine` (every store) with the header `Authorization: Bearer $CRON_SECRET`. To schedule it on Vercel, set `CRON_SECRET` and add a cron for `/cron/engine` to the project (Vercel's Hobby plan allows one run per day).
 
 Totals and filters (catalog search, analytics sums) run as SQL in PostgreSQL, which is faster than exporting rows to any external program.
 
@@ -63,7 +79,7 @@ Totals and filters (catalog search, analytics sums) run as SQL in PostgreSQL, wh
 
 - Net sales and cost of goods are net of returns, at the original sale price and the cost snapshot saved on each sale line.
 - Stock is valued at cost (selling-price value is shown separately).
-- Days are grouped in `BUSINESS_TIMEZONE`, and every figure can be filtered to 7, 30, 90 or 365 days.
+- Days are grouped in the store's own time zone, and every figure can be filtered to 7, 30, 90 or 365 days.
 
 ## Business rules
 
@@ -71,7 +87,7 @@ Totals and filters (catalog search, analytics sums) run as SQL in PostgreSQL, wh
 - Products are archived, never deleted, so history keeps its references.
 - Every stock change goes through `adjust_stock`, which locks the product row; checkout, returns and purchase receiving each commit once.
 - Purchase receiving updates the weighted-average cost in the same transaction as the stock.
-- The catalog importer **replaces** the catalog and clears sales, returns and purchases (staff and expenses are kept). It requires a confirmation tick.
+- The catalog importer **replaces** the store's catalog and clears its sales, returns and purchases (staff and expenses are kept; other stores are untouched). It requires a confirmation tick.
 
 ## Demo data
 
@@ -87,7 +103,7 @@ bash scripts/build_engine.sh            # optional: tests compile their own copy
 TEST_DATABASE_URL=postgresql://... pytest -q
 ```
 
-The engine is compiled with AddressSanitizer for the tests, so memory errors and leaks fail them. Tests that need PostgreSQL (checkout, concurrent checkouts, returns, purchases, analytics, migrations) are skipped without `TEST_DATABASE_URL`. GitHub Actions runs everything on each pull request (`.github/workflows/tests.yml`).
+The engine is compiled with AddressSanitizer for the tests, so memory errors and leaks fail them. Tests that need PostgreSQL (stores and isolation, checkout, concurrent checkouts, returns, purchases, analytics) run as a non-superuser role with row-level security on, and are skipped without `TEST_DATABASE_URL`. GitHub Actions runs everything on each pull request (`.github/workflows/tests.yml`).
 
 ## AI features
 

@@ -11,12 +11,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.models.business import TenantMixin
 from app.models.base import MONEY, UNIT_COST, Base
 from app.models.product import Product
 from app.models.user import User
 
 
-class Sale(Base):
+class Sale(TenantMixin, Base):
     __tablename__ = "sales"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -30,7 +31,7 @@ class Sale(Base):
     items: Mapped[list["SaleItem"]] = relationship(back_populates="sale", lazy="selectin")
 
 
-class SaleItem(Base):
+class SaleItem(TenantMixin, Base):
     __tablename__ = "sale_items"
     __table_args__ = (CheckConstraint("quantity > 0", name="ck_sale_items_qty_positive"),)
 

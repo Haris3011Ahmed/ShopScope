@@ -22,7 +22,8 @@ def create_user(db_session, values):
     if existing.scalar_one_or_none() is not None:
         raise UsernameTakenError
     user = User(username=values["username"], full_name=values["full_name"],
-                hashed_password=_passwords.hash(values["password"]), role=values["role"])
+                hashed_password=_passwords.hash(values["password"]), role=values["role"],
+                must_change_password=bool(values.get("temporary_password")))
     db_session.add(user)
     try:
         db_session.commit()

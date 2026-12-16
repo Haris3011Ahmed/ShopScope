@@ -5,6 +5,8 @@ from app.extensions import db
 from app.models import Category, Product, Sale
 from app.services.sales_import_service import SalesImportError, import_sales, parse_sales_csv
 from app.services.user_service import create_user
+from app.tenancy import set_current_business
+from tests.conftest import make_store
 from tests.test_app import TestConfig
 
 CSV = (b"receipt_key,sold_at,cashier_username,customer_name,payment_method,product_name,quantity\n"
@@ -18,6 +20,7 @@ def app_ctx():
     app = create_app(TestConfig)
     with app.app_context():
         db.create_all()
+        set_current_business(make_store().id)
         owner = create_user(db.session, {"username": "boss", "full_name": "Boss", "password": "password123", "role": "owner"})
         create_user(db.session, {"username": "cash1", "full_name": "Cashier", "password": "password123", "role": "cashier"})
         cat = Category(name="Pantry")
@@ -29,6 +32,7 @@ def app_ctx():
         ])
         db.session.commit()
         yield app, owner
+        set_current_business(None)
 
 
 def test_import_creates_receipts_without_touching_stock(app_ctx):
@@ -74,6 +78,7 @@ def test_import_route_requires_owner_and_blocks_demo():
     app = create_app(TestConfig)
     with app.app_context():
         db.create_all()
+        make_store("DEMO22", "Demo Store")
     client = app.test_client()
     assert client.post("/import/sales").headers["Location"].endswith("/login")
     client.post("/demo-login")

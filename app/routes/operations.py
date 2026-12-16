@@ -2,7 +2,7 @@
 Attribution: Haris (expenses/staff/analytics); Arslan (appearance/frontend).
 """
 from datetime import date
-from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from sqlalchemy.exc import ProgrammingError
 
@@ -15,6 +15,7 @@ from app.services.user_service import (
 )
 from app.services.analytics_service import store_analytics
 from app.services.engine import EngineUnavailableError
+from app.services.store_service import store_timezone
 from app.services.stock_age_service import oldest_stock, run_costing
 
 PERIOD_LABELS = [("7", "7 days"), ("30", "30 days"), ("90", "90 days"), ("365", "12 months"), ("all", "All time")]
@@ -108,6 +109,8 @@ def staff():
                 "full_name": request.form.get("full_name", "").strip(),
                 "password": request.form.get("password", ""),
                 "role": request.form.get("role", ""),
+                # Owners hand out a temporary password; the new member picks their own at first sign-in.
+                "temporary_password": True,
             }
             if not values["username"] or len(values["username"]) > 50:
                 raise ValueError("Username is required and must be at most 50 characters.")
@@ -116,7 +119,9 @@ def staff():
             if len(values["password"]) < 8:
                 raise ValueError("Password must contain at least 8 characters.")
             create_user(db.session, values)
-            flash("Staff account created.", "success")
+            flash(f"Account created. {values['full_name']} signs in with store code "
+                  f"{session['user'].get('store_code', '')}, username {values['username']} and the temporary "
+                  "password, then chooses their own.", "success")
             return redirect(url_for("operations.staff"))
         except UsernameTakenError:
             flash("That username is already in use.", "error")
@@ -171,7 +176,7 @@ def analytics():
     denied = _guard()
     if denied:
         return denied
-    data = store_analytics(db.session, request.args.get("period", "30"), current_app.config["BUSINESS_TIMEZONE"])
+    data = store_analytics(db.session, request.args.get("period", "30"), store_timezone())
     aged_stock, metrics_computed_at = oldest_stock(db.session)
     return render_template("pages/analytics.html", **data, periods=PERIOD_LABELS,
         aged_stock=aged_stock, metrics_computed_at=metrics_computed_at,

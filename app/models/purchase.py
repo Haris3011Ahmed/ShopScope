@@ -3,10 +3,11 @@ from datetime import datetime
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.models.business import TenantMixin
 from app.models.base import UNIT_COST, Base
 
 
-class Purchase(Base):
+class Purchase(TenantMixin, Base):
     __tablename__ = "purchases"
     __table_args__ = (
         CheckConstraint("quantity > 0", name="ck_purchases_qty_positive"),

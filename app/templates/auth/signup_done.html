@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}Your store code · ShopScope{% endblock %}
+{% block body %}
+<div class="auth-screen">
+  {% include 'partials/canvas.html' %}
+  <div class="auth-layout" style="grid-template-columns:1fr;justify-items:center">
+    <section class="auth-panel-wrap">
+      <div class="auth-card auth-card-wide">
+        <div class="auth-wordmark"><span class="auth-kicker">{{ render_icon('sparkles', 14) }} STORE REGISTERED</span><h2 class="font-display">{{ new_store.name }} is ready.</h2><p>Write this code down. You and your staff need it every time you sign in.</p></div>
+        <div class="store-code-display"><span>YOUR STORE CODE</span><strong id="store-code">{{ new_store.code }}</strong>
+          <button class="btn btn-outline btn-sm store-code-copy" type="button" onclick="navigator.clipboard && navigator.clipboard.writeText('{{ new_store.code }}').then(function(){ this.textContent='Copied'; }.bind(this))">Copy code</button></div>
+        <p class="auth-hint" style="text-align:center">Sign in with store code <b>{{ new_store.code }}</b>, username <b>{{ new_store.username }}</b> and the password you chose.</p>
+        <form class="auth-form" method="get" action="{{ url_for('web.login') }}" style="margin-top:22px"><input type="hidden" name="store" value="{{ new_store.code }}"><button class="btn btn-lg" type="submit">Sign in now {{ render_icon('arrow-right', 17) }}</button></form>
+        <div class="auth-card-foot"><span>SHOP SCOPE</span><span>BUSINESS, IN BETTER FOCUS.</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

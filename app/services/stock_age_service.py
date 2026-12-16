@@ -49,7 +49,11 @@ def build_costing_input(db_session, as_of: datetime) -> bytes:
 
 
 def run_costing(db_session, as_of: datetime | None = None) -> int:
-    """Replace every ProductMetric row with a fresh engine run. Returns the product count."""
+    """Replace the current store's ProductMetric rows with a fresh engine run. Returns the product count.
+
+    Every query here is limited to the current store (app/tenancy.py), so the engine
+    only ever sees one store's movements.
+    """
     as_of = as_of or datetime.now(UTC)
     result = engine.run("costing", input_name="movements.tsv",
                         input_bytes=build_costing_input(db_session, as_of), with_errors=False)
@@ -89,3 +93,17 @@ def oldest_stock(db_session, limit: int = 8):
     items.sort(key=lambda item: item["value"], reverse=True)
     computed = db_session.execute(select(ProductMetric.computed_at).limit(1)).scalar_one_or_none()
     return items[:limit], computed
+
+
+def run_costing_all_stores(db_session, as_of: datetime | None = None) -> dict[str, int]:
+    """Run the costing module once per store. Returns {store code: product count}."""
+    from app.models import Business
+    from app.tenancy import tenant_scope
+
+    as_of = as_of or datetime.now(UTC)
+    stores = db_session.execute(select(Business.id, Business.code).order_by(Business.id)).all()
+    results = {}
+    for store_id, code in stores:
+        with tenant_scope(store_id):
+            results[code] = run_costing(db_session, as_of)
+    return results

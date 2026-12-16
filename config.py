@@ -18,7 +18,10 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
     ENABLE_DEMO_LOGIN = os.getenv("ENABLE_DEMO_LOGIN", "false").lower() == "true"
-    # Sales are grouped into days in this time zone (an IANA name such as Asia/Karachi).
+    # Store code whose data the read-only guest demo shows.
+    DEMO_STORE_CODE = os.getenv("DEMO_STORE_CODE", "")
+    # Each store sets its own time zone at signup. This one is only used for the
+    # first store that the stores migration creates from existing data.
     BUSINESS_TIMEZONE = os.getenv("BUSINESS_TIMEZONE", "Asia/Karachi")
     # Shared secret for the scheduled engine run (/cron/engine). Unset = the route is disabled.
     CRON_SECRET = os.getenv("CRON_SECRET", "")

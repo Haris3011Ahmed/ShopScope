@@ -3,7 +3,7 @@
 Rules that the old page got wrong:
   * returns are subtracted from revenue and cost of goods (at the original sale price and cost)
   * inventory is valued at cost, not at selling price
-  * days are grouped in the business's local time zone (BUSINESS_TIMEZONE), not UTC
+  * days are grouped in the store's own time zone (set at signup or in Store settings), not UTC
 """
 from __future__ import annotations
 

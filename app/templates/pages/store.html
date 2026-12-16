@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}Store settings · ShopScope{% endblock %}
+{% block body %}
+<div class="app-shell">{% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}<div class="main-col">{% include 'partials/topbar.html' %}<main class="content page-curtain-wrap">
+  <div class="dash-hero"><div class="ghost-text">STORE</div><div class="dash-hero-text"><div class="hero-eyebrow"><span class="bar"></span> Store code</div><h1 class="hero-number tabular" style="font-size:clamp(44px,6vw,80px);margin:14px 0 10px;letter-spacing:.14em">{{ store.code }}</h1><p class="muted soft-in" style="font-size:13px">Everyone at {{ store.name }} signs in with this code, their username and their password.</p></div></div>
+  <div class="dash-panels"><section class="panel"><h2>Store details</h2>
+    <form method="post" class="stack settings-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div><label class="field-label" for="store_name">Store name</label><input class="input" id="store_name" name="store_name" maxlength="120" value="{{ store.name }}" required></div>
+      <div><label class="field-label" for="business_type">Store type</label><select class="select-native" id="business_type" name="business_type">{% for kind in business_types %}<option value="{{ kind }}" {{ 'selected' if store.business_type == kind }}>{{ kind }}</option>{% endfor %}</select></div>
+      <div><label class="field-label" for="country">Country</label><select class="select-native" id="country" name="country">{% for code, info in countries.items()|sort(attribute='1.0') %}<option value="{{ code }}" {{ 'selected' if store.country == code }}>{{ info[0] }}</option>{% endfor %}</select></div>
+      <div><label class="field-label" for="city">City</label><input class="input" id="city" name="city" maxlength="80" value="{{ store.city or '' }}"></div>
+      <div><label class="field-label" for="currency">Currency</label><select class="select-native" id="currency" name="currency">{% for code, info in currencies.items() %}<option value="{{ code }}" {{ 'selected' if store.currency == code }}>{{ code }} · {{ info[0] }}</option>{% endfor %}</select></div>
+      <div><label class="field-label" for="timezone">Time zone</label><select class="select-native" id="timezone" name="timezone">{% for tz in timezones %}<option value="{{ tz }}" {{ 'selected' if store.timezone == tz }}>{{ tz|replace('_', ' ') }}</option>{% endfor %}</select></div>
+      <div><label class="field-label" for="phone">Phone</label><input class="input" id="phone" name="phone" type="tel" maxlength="30" value="{{ store.phone or '' }}"></div>
+      <button class="btn btn-primary btn-glow" type="submit">Save settings</button>
+    </form></section>
+  <section class="panel"><h2>What these change</h2><p class="muted">The currency sets the symbol on prices, receipts and reports; amounts are not converted. The time zone decides where each day starts and ends in analytics. The store type only changes the suggested categories.</p></section></div>
+</main></div></div>
+{% endblock %}
