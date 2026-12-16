@@ -28,10 +28,9 @@
   'pricing-strategy':'Are current prices optimized against trends?',
   'expansion-readiness':'Is the business positioned to scale?',
   'seasonal-demand-forecasting':'Which products swing with the season, and when?',
-  'supplier-reorder-optimization':'Are restock timing and quantities efficient?',
-  'customer-basket-cross-sell':'What do customers buy together, and what is missed?'
+  'supplier-reorder-optimization':'Are restock timing and quantities efficient?'
   } %}
-  {% set symbols = {'growth-opportunities':'↗','risk-assessment':'⚑','cash-flow-health':'◉','inventory-health':'▦','pricing-strategy':'⌁','expansion-readiness':'➚','seasonal-demand-forecasting':'◷','supplier-reorder-optimization':'⇄','customer-basket-cross-sell':'▤'} %}
+  {% set symbols = {'growth-opportunities':'↗','risk-assessment':'⚑','cash-flow-health':'◉','inventory-health':'▦','pricing-strategy':'⌁','expansion-readiness':'➚','seasonal-demand-forecasting':'◷','supplier-reorder-optimization':'⇄'} %}
   {% for id,label in topics.items() %}
     <button class="projection-card" type="button" data-topic="{{ id }}" style="--pc-a:{{ category_colors(id)[0] }};--pc-b:{{ category_colors(id)[1] }};animation-delay:{{ loop.index0 * 0.05 }}s">
       <span class="projection-card-icon" style="font-size:22px">{{ symbols[id] }}</span>

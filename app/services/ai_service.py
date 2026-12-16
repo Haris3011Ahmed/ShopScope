@@ -6,9 +6,12 @@ from typing import Any
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
-from sqlalchemy import select, func
+from sqlalchemy import select
 
-from app.models import Category, Expense, Product, Purchase, Sale
+from flask import current_app
+
+from app.models import Expense, Product, Purchase
+from app.services.analytics_service import store_analytics
 
 
 TOPICS = {
@@ -20,7 +23,6 @@ TOPICS = {
     "expansion-readiness": "Expansion Readiness",
     "seasonal-demand-forecasting": "Seasonal Demand Forecasting",
     "supplier-reorder-optimization": "Supplier & Reorder Optimization",
-    "customer-basket-cross-sell": "Customer Basket & Cross-Sell",
 }
 TOOL_LABELS = {
     "get_low_stock_items": "Low stock items",
@@ -33,7 +35,7 @@ TOOL_DECLARATIONS = [
     {"name": name, "description": description, "parameters": {"type": "OBJECT", "properties": {}}}
     for name, description in [
         ("get_low_stock_items", "Read active products at or below their stock threshold."),
-        ("get_inventory_value", "Calculate current inventory value at selling prices."),
+        ("get_inventory_value", "Read current inventory value at cost and at selling prices."),
         ("get_sales_summary", "Read sales totals, category revenue, and top products from sales history."),
         ("get_expense_summary", "Read logged expense totals and category breakdown."),
         ("get_purchase_summary", "Read recent purchase and supplier history."),
@@ -72,27 +74,20 @@ def _model():
 
 def store_snapshot(db):
     products = list(db.session.execute(select(Product).where(Product.is_active.is_(True))).scalars().all())
-    categories = {c.id: c.name for c in db.session.execute(select(Category)).scalars().all()}
-    sales = list(db.session.execute(select(Sale).order_by(Sale.created_at)).scalars().all())
     expenses = list(db.session.execute(select(Expense).order_by(Expense.date)).scalars().all())
     purchases = list(db.session.execute(select(Purchase).order_by(Purchase.created_at.desc()).limit(50)).scalars().all())
     low = [{"name": p.name, "stock": p.stock_quantity, "threshold": p.min_threshold}
            for p in products if p.stock_quantity <= p.min_threshold]
-    inventory = {"currency": "PKR", "sell_value": round(sum(float(p.sell_price) * p.stock_quantity for p in products), 2),
-                 "product_count": len(products)}
-    by_category, by_product = defaultdict(float), defaultdict(float)
-    for sale in sales:
-        for item in sale.items:
-            product = item.product
-            category = categories.get(product.category_id, "Unknown") if product else "Unknown"
-            name = product.name if product else f"Product #{item.product_id}"
-            by_category[category] += float(item.subtotal)
-            by_product[name] += float(item.subtotal)
+    # Totals come from SQL: net of returns, stock valued at cost.
+    stats = store_analytics(db.session, "all", current_app.config.get("BUSINESS_TIMEZONE", "Asia/Karachi"))
+    inventory = {"currency": "PKR", "cost_value": stats["inventory_value"], "sell_value": stats["inventory_retail"],
+                 "product_count": stats["product_count"]}
     sales_summary = {
-        "sale_count": len(sales),
-        "revenue": round(sum(float(s.total_amount) for s in sales), 2),
-        "revenue_by_category": sorted(by_category.items(), key=lambda x: x[1], reverse=True),
-        "top_products": sorted(by_product.items(), key=lambda x: x[1], reverse=True)[:10],
+        "sale_count": stats["receipts"],
+        "net_revenue": stats["revenue"], "cost_of_goods": stats["cogs"], "gross_margin_pct": stats["margin"],
+        "by_category": [(c["name"], c["revenue"], c["gross_profit"], c["margin"]) for c in stats["categories"]],
+        "top_products_by_gross_profit": [(p["name"], p["revenue"], p["gross_profit"], p["margin"]) for p in stats["top_products"]],
+        "last_30_days_net_sales": stats["trend"][-30:],
     }
     expense_categories = defaultdict(float)
     for expense in expenses:

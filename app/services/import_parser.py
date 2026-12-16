@@ -5,12 +5,12 @@ from __future__ import annotations
 import csv
 import io
 import zipfile
-import os
-import shutil
-import subprocess
 from dataclasses import dataclass
 from xml.etree import ElementTree as ET
 
+from app.services import engine
+
+MAX_XLSX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 _XLSX_NS = {"main": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 
 
@@ -39,76 +39,6 @@ def _norm_header(raw: str) -> str:
     return "_".join(raw.strip().lower().replace("-", " ").split())
 
 
-_COL_ALIASES: dict[str, tuple[str, ...]] = {
-    "name": ("name", "product", "product_name", "item", "item_name", "title"),
-    "category": ("category", "category_name", "cat", "department"),
-    "cost_price": ("cost_price", "cost", "unit_cost", "purchase_price", "buying_price"),
-    "sell_price": ("sell_price", "price", "unit_price", "selling_price", "retail_price"),
-    "stock_quantity": ("stock_quantity", "stock", "quantity", "qty", "on_hand"),
-    "min_threshold": ("min_threshold", "threshold", "min_stock", "reorder_level", "min_qty"),
-    "is_active": ("is_active", "active", "enabled"),
-}
-
-
-def _map_headers(headers: list[str]) -> dict[str, int]:
-    normalized = [_norm_header(h) for h in headers]
-    mapping: dict[str, int] = {}
-    for canonical, aliases in _COL_ALIASES.items():
-        for idx, col in enumerate(normalized):
-            if col in aliases and canonical not in mapping:
-                mapping[canonical] = idx
-                break
-    return mapping
-
-
-def _parse_float(raw: str, field: str, row_num: int, default: float | None = None) -> float:
-    text = raw.strip()
-    if not text:
-        if default is not None:
-            return default
-        raise ImportParseError(f"Row {row_num}: '{field}' is required.")
-    try:
-        val = float(text.replace(",", ""))
-    except ValueError:
-        raise ImportParseError(
-            f"Row {row_num}: '{field}' must be a number (got {raw!r})."
-        ) from None
-    if val < 0 or val > 100_000_000:
-        raise ImportParseError(f"Row {row_num}: '{field}' must be between 0 and 100,000,000.")
-    return val
-
-
-def _parse_int(raw: str, field: str, row_num: int, default: int = 0) -> int:
-    text = raw.strip()
-    if not text:
-        return default
-    try:
-        fval = float(text.replace(",", ""))
-        if not fval.is_integer():
-            raise ImportParseError(
-                f"Row {row_num}: '{field}' must be a whole number (got {raw!r})."
-            )
-        val = int(fval)
-    except ValueError:
-        raise ImportParseError(
-            f"Row {row_num}: '{field}' must be a whole number (got {raw!r})."
-        ) from None
-    if val < 0 or val > 1_000_000:
-        raise ImportParseError(f"Row {row_num}: '{field}' must be between 0 and 1,000,000.")
-    return val
-
-
-def _parse_bool(raw: str) -> bool:
-    text = raw.strip().lower()
-    if not text:
-        return True
-    if text in ("true", "1", "yes", "y", "active"):
-        return True
-    if text in ("false", "0", "no", "n", "inactive"):
-        return False
-    return True
-
-
 def _col_ref_to_index(ref: str) -> int:
     letters = "".join(ch for ch in ref if ch.isalpha()).upper()
     idx = 0
@@ -124,6 +54,9 @@ def _read_xlsx_sheets(content: bytes) -> dict[str, list[list[str]]]:
         raise ImportParseError("Invalid .xlsx file: unable to open spreadsheet archive.") from None
 
     with zf:
+        # A small .xlsx can expand to gigabytes (a "zip bomb"); refuse before reading anything.
+        if sum(info.file_size for info in zf.infolist()) > MAX_XLSX_UNCOMPRESSED_BYTES:
+            raise ImportParseError("The .xlsx file is too large once uncompressed.")
         shared_strings: list[str] = []
         if "xl/sharedStrings.xml" in zf.namelist():
             ss_root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
@@ -191,106 +124,43 @@ def _read_xlsx_sheets(content: bytes) -> dict[str, list[list[str]]]:
         return sheets
 
 
-def _read_csv_rows(content: bytes) -> list[list[str]]:
+def _validate_with_engine(csv_bytes: bytes, extra_categories: list[str] | None = None) -> ParsedImportData:
+    """Validate product rows in the C++ engine and turn its clean output into records."""
     try:
-        text = content.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        text = content.decode("latin-1")
-    quoted = False
-    multiline = False
-    for index, char in enumerate(text):
-        if char == '"':
-            if quoted and index + 1 < len(text) and text[index + 1] == '"':
-                continue
-            quoted = not quoted
-        elif char == "\n" and quoted:
-            multiline = True
-            break
-    if multiline or "\t" in text:
-        # These valid CSV forms need a richer field-boundary protocol than TSV.
-        reader = csv.reader(io.StringIO(text))
-        return [row for row in reader if any(cell.strip() for cell in row)]
-    source = __import__("pathlib").Path(__file__).resolve().parents[1] / "cpp" / "csv_rows.cpp"
-    binary = source.with_name("csv_rows.exe" if os.name == "nt" else "csv_rows")
-    if not binary.exists():
-        compiler = shutil.which("g++") or shutil.which("clang++")
-        if not compiler:
-            raise ImportParseError("C++ compiler not found; build ShopScope C++ engines first.")
-        built = subprocess.run([compiler, "-std=c++17", "-O2", str(source), "-o", str(binary)], capture_output=True, text=True, timeout=60)
-        if built.returncode:
-            raise ImportParseError(built.stderr.strip() or "Could not compile CSV parser")
-    parsed = subprocess.run([str(binary)], input=text, capture_output=True, text=True, timeout=30)
-    if parsed.returncode:
-        raise ImportParseError("C++ CSV parser failed")
-    return [line.split("\t") for line in parsed.stdout.splitlines() if any(cell.strip() for cell in line.split("\t"))]
-
-
-def _rows_to_import_data(
-    product_rows: list[list[str]], extra_categories: list[str] | None = None
-) -> ParsedImportData:
-    if len(product_rows) < 2:
-        raise ImportParseError("File must include a header row and at least one product row.")
-
-    headers = product_rows[0]
-    col_map = _map_headers(headers)
-    if "name" not in col_map:
-        raise ImportParseError("Missing required 'name' (or 'product_name') column in header.")
-    if "sell_price" not in col_map:
-        raise ImportParseError("Missing required 'sell_price' (or 'price') column in header.")
+        result = engine.run("import", "products", input_name="products.csv", input_bytes=csv_bytes)
+    except engine.EngineUnavailableError as exc:
+        raise ImportParseError(str(exc)) from None
+    if result.errors:
+        shown = result.errors[:5]
+        more = len(result.errors) - len(shown)
+        raise ImportParseError(" ".join(shown) + (f" (and {more} more problems)" if more > 0 else ""))
 
     categories_seen: dict[str, str] = {}
     for cat in extra_categories or []:
         cleaned = cat.strip()
         if cleaned and cleaned.lower() not in categories_seen:
             categories_seen[cleaned.lower()] = cleaned
-
     products: list[ParsedProductRow] = []
-    for offset, row in enumerate(product_rows[1:], start=2):
-        def cell(key: str, current_row: list[str] = row) -> str:
-            idx = col_map.get(key)
-            return current_row[idx] if idx is not None and idx < len(current_row) else ""
-
-        name = cell("name").strip()
-        if not name:
-            raise ImportParseError(f"Row {offset}: product name cannot be empty.")
-        if len(name) > 200:
-            raise ImportParseError(f"Row {offset}: product name exceeds 200 characters.")
-
-        raw_cat = cell("category").strip() or "Uncategorized"
-        if len(raw_cat) > 100:
-            raise ImportParseError(f"Row {offset}: category name exceeds 100 characters.")
-        cat_key = raw_cat.lower()
-        if cat_key not in categories_seen:
-            categories_seen[cat_key] = raw_cat
-        canonical_cat = categories_seen[cat_key]
-
-        sell_price = _parse_float(cell("sell_price"), "sell_price", offset)
-        cost_price = _parse_float(cell("cost_price"), "cost_price", offset, default=0.0)
-        stock_quantity = _parse_int(cell("stock_quantity"), "stock_quantity", offset, default=0)
-        min_threshold = _parse_int(cell("min_threshold"), "min_threshold", offset, default=0)
-        is_active = _parse_bool(cell("is_active")) if "is_active" in col_map else True
-
-        products.append(
-            ParsedProductRow(
-                name=name,
-                category=canonical_cat,
-                cost_price=cost_price,
-                sell_price=sell_price,
-                stock_quantity=stock_quantity,
-                min_threshold=min_threshold,
-                is_active=is_active,
-            )
-        )
-
+    for name, category, cost, sell, stock, threshold, active in engine.tsv_rows(result.output):
+        canonical = categories_seen.setdefault(category.lower(), category)
+        products.append(ParsedProductRow(
+            name=name, category=canonical, cost_price=float(cost), sell_price=float(sell),
+            stock_quantity=int(stock), min_threshold=int(threshold), is_active=active == "1",
+        ))
     return ParsedImportData(categories=list(categories_seen.values()), products=products)
+
+
+def _rows_to_csv_bytes(rows: list[list[str]]) -> bytes:
+    buffer = io.StringIO()
+    csv.writer(buffer, lineterminator="\n").writerows(rows)
+    return buffer.getvalue().encode("utf-8")
 
 
 def parse_import_file(filename: str, content: bytes) -> ParsedImportData:
     """Parse a .csv or .xlsx upload into validated categories and products."""
     lower = filename.lower()
     if lower.endswith(".csv"):
-        rows = _read_csv_rows(content)
-        return _rows_to_import_data(rows)
+        return _validate_with_engine(content)
 
     if lower.endswith(".xlsx"):
         sheets = _read_xlsx_sheets(content)
@@ -314,6 +184,6 @@ def parse_import_file(filename: str, content: bytes) -> ParsedImportData:
 
         if product_sheet_rows is None:
             product_sheet_rows = next(iter(sheets.values()))
-        return _rows_to_import_data(product_sheet_rows, extra_categories=extra_cats)
+        return _validate_with_engine(_rows_to_csv_bytes(product_sheet_rows), extra_categories=extra_cats)
 
     raise ImportParseError("Unsupported file format. Please upload a .csv or .xlsx file.")

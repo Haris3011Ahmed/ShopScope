@@ -4,7 +4,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
-    Float,
     ForeignKey,
     Integer,
     String,
@@ -13,7 +12,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base
+from app.models.base import MONEY, UNIT_COST, Base
 
 
 class Category(Base):
@@ -35,11 +34,11 @@ class Product(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
-    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), index=True)
     image_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # cost_price IS the weighted-average cost, updated by the costing engine.
-    cost_price: Mapped[float] = mapped_column(Float, default=0.0, server_default=text("0"))
-    sell_price: Mapped[float] = mapped_column(Float)
+    cost_price: Mapped[float] = mapped_column(UNIT_COST, default=0.0, server_default=text("0"))
+    sell_price: Mapped[float] = mapped_column(MONEY)
     stock_quantity: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     min_threshold: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     # Soft delete: products are never removed, only switched off.

@@ -24,4 +24,4 @@ dependencies = [
 entrypoint = "api.index:app"
 
 [tool.vercel.scripts]
-build = "bash scripts/build_market_basket.sh"
+build = "bash scripts/build_engine.sh"
