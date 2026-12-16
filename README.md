@@ -1,74 +1,94 @@
-# ShopScope Flask Migration
+# ShopScope
 
-This is the incremental Flask/Jinja migration workspace for ShopScope. The original React frontend and original backend projects remain preserved in `legacy/` as the visual and behavioral reference.
+Inventory, point of sale and sales analytics for a shop, as a Flask web app on Vercel with a PostgreSQL (Neon) database and a C++ engine for the heavier calculations.
 
 ## Stack
-- Python / Flask
-- Jinja2 templates
-- HTML, original CSS, and vanilla JavaScript
-- SQLAlchemy + Alembic
-- PostgreSQL for deployment (SQLite is available for local smoke testing)
-- Gemini integration to be consolidated into the unified application
+
+- Python / Flask with server-rendered Jinja templates and vanilla JavaScript
+- SQLAlchemy + Alembic (Flask-Migrate)
+- PostgreSQL in production (SQLite works for quick local runs)
+- `ssengine`, a C++17 engine in `app/engine/` (see below)
+- Gemini for the AI assistant pages
 
 ## Local setup
-1. Create and activate a Python virtual environment.
-2. Install dependencies: `pip install -r requirements.txt`.
-3. Copy `.env.example` to `.env` and configure `SECRET_KEY` and `DATABASE_URL`.
-4. Run database migrations: `flask --app app.py db upgrade`.
-5. Start the development server: `flask --app app.py run`.
 
-## Migrated modules
-- `/inventory`: catalog listing, search, category and low-stock filters, product creation/editing, product archival, and category creation.
-- `/purchases`: purchase receiving and purchase history. Receiving stock uses the shared row-locking stock service and weighted-average costing service.
+1. Create a virtual environment and install dependencies: `pip install -r requirements.txt`.
+2. Create a `.env` with `SECRET_KEY` and `DATABASE_URL` (a PostgreSQL URL; leave it out to use a local SQLite file).
+3. Build the C++ engine: `bash scripts/build_engine.sh` (Windows with MinGW-w64: `scripts\build_engine.bat`).
+4. Create the tables: `flask --app api.index db upgrade`.
+5. Create the first owner account: `flask --app api.index create-owner` (it asks for a username, name and password).
+6. Run the app: `flask --app api.index run`.
 
-Both pages are server-rendered with Jinja and use the preserved CSS design system. The React project is retained only as a reference; it is not required to run these migrated pages.
+### Settings
 
-## Important business rules
-- Product archival is a soft delete so historical transactions retain their product references.
-- Stock quantity cannot be edited on an existing product form.
-- Stock changes from purchase receiving use `adjust_stock`, which locks the product row and leaves the transaction commit to the purchase service.
-- Purchase receiving and weighted-average cost updates commit together.
+| Variable | Purpose |
+| --- | --- |
+| `SECRET_KEY` | Signs session cookies. Required on Vercel production. |
+| `DATABASE_URL` | PostgreSQL connection string. Use Neon's pooled URL on Vercel. |
+| `BUSINESS_TIMEZONE` | IANA time zone used to group sales into days. Default `Asia/Karachi`. |
+| `CRON_SECRET` | Enables `GET /cron/engine` for scheduled engine runs (see below). |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | AI assistant. |
+| `ENABLE_DEMO_LOGIN` | Shows a read-only demo login. |
 
-## Deployment
-`vercel.json` points requests to the Flask Python function. Use a hosted PostgreSQL database and external object storage for persistent uploads. Do not rely on the function filesystem for durable user uploads or application data.
+## Deploying
 
-See `MIGRATION_STATUS.md` for the current scope and remaining work. See `CONTRIBUTORS.md` for agreed module attribution.
+Vercel runs `scripts/build_engine.sh` during the build (`[tool.vercel.scripts]` in `pyproject.toml`), so a C++ compile error fails the deploy instead of failing at runtime.
 
+Database migrations are **not** run automatically, because preview deployments share the production database. After merging a pull request that adds a migration, run it once against Neon:
 
-## Stage 4 additions
+```
+DATABASE_URL=<neon url> flask --app api.index db upgrade
+```
 
-The unified Flask application now includes owner analytics, expense tracking, staff administration, appearance preferences compatible with the original Zustand localStorage key, and the original CSV/XLSX catalog importer. See `MIGRATION_STATUS.md` for migration boundaries and outstanding verification.
+## The C++ engine (ssengine)
 
-## Important Stage 4 behavior
+One binary with one module per sub-command. Every module reads an input file and writes output files; Python stores the results. Pages never wait on the engine for ordinary viewing.
 
-- Analytics uses the `unit_cost` snapshot saved on each sale line to calculate historical cost of goods sold. This avoids retroactively changing profit when a product's weighted-average cost changes.
-- The catalog importer intentionally follows the original importer contract: it replaces categories/products and clears product-linked purchases, sales and returns, while preserving staff accounts and expenses. It requires an explicit confirmation checkbox.
-- Appearance preferences use the original `shopscope2-appearance` localStorage key and the original canvas and typography IDs.
-- The importer accepts CSV and XLSX, uses the original parser and is limited to 10 MB and 10,000 products.
+| Module | Command | What it does |
+| --- | --- | --- |
+| `import` | `ssengine import products\|sales <in.csv> <out.tsv> <errors.txt>` | Parses uploaded CSV (quoted fields, quoted line breaks, CRLF, Excel's BOM), maps header aliases, validates every row and reports all bad rows with line numbers. Excel files are converted to CSV in Python first. |
+| `costing` | `ssengine costing <movements.tsv> <out.tsv>` | Replays each product's purchases, sales and returns: FIFO cost layers (a linked queue), FIFO cost of goods sold, the weighted average, and how long stock has been on the shelf (0-30, 31-60, 61-90, 90+ days). |
 
-The app still needs a real dependency-installed runtime test and a browser visual comparison before production use.
+Course concepts covered: arrays (alias and bucket tables), structs, pointers (cost-layer queue), enums (exit codes, parse states, movement types, flags), dynamic memory (`DynArray` grows with `new[]`/`delete[]`, layers with `new`/`delete`), loops, if/else, and file handling (`ifstream`/`ofstream`). Money is fixed-point (`long long`, 4 decimals), never `float`. There are no fixed maximum sizes.
 
+The costing module runs from:
 
-## Gemini AI features
+- the **Recalculate now** button on Analytics,
+- `flask --app api.index engine-run`,
+- `GET /cron/engine` with the header `Authorization: Bearer $CRON_SECRET`. To schedule it on Vercel, set `CRON_SECRET` and add a cron for `/cron/engine` to the project (Vercel's Hobby plan allows one run per day).
 
-The Flask app now serves the original owner-only Ask ShopScope and Future Projections modules. Configure `GEMINI_API_KEY` in the server environment (and optionally `GEMINI_MODEL`, defaulting to `gemini-3.5-flash-lite`). The key is read only on the server and is never sent to the browser.
+Totals and filters (catalog search, analytics sums) run as SQL in PostgreSQL, which is faster than exporting rows to any external program.
 
-Ask ShopScope uses an ephemeral in-page conversation, capped to the latest 20 history messages. Gemini can call five read-only store-data functions backed directly by the consolidated Flask database: low stock, inventory value, sales summary, expense summary, and purchase history. The nine projection topics generate structured JSON insights from the same store snapshot. These AI endpoints are owner-only and do not perform store mutations.
+## Analytics rules
 
-For local development, copy `.env.example` to `.env`, set a strong `SECRET_KEY`, configure your PostgreSQL `DATABASE_URL`, and add your Gemini API key. AI requests return a clear configuration error when the key is missing.
+- Net sales and cost of goods are net of returns, at the original sale price and the cost snapshot saved on each sale line.
+- Stock is valued at cost (selling-price value is shown separately).
+- Days are grouped in `BUSINESS_TIMEZONE`, and every figure can be filtered to 7, 30, 90 or 365 days.
 
+## Business rules
 
-## C++ Product Pair Insights
+- Money columns are exact `NUMERIC` (prices and totals 2 decimals, unit costs 4).
+- Products are archived, never deleted, so history keeps its references.
+- Every stock change goes through `adjust_stock`, which locks the product row; checkout, returns and purchase receiving each commit once.
+- Purchase receiving updates the weighted-average cost in the same transaction as the stock.
+- The catalog importer **replaces** the catalog and clears sales, returns and purchases (staff and expenses are kept). It requires a confirmation tick.
 
-ShopScope includes a C++17 pairwise market-basket engine at `app/cpp/market_basket.cpp`. It reads historical receipt/product rows from Flask and counts product co-occurrences; Flask calculates support, directional confidence, and lift. No database migration is required.
+## Demo data
 
-On Windows, install a C++17 compiler such as MinGW-w64, add `g++` to PATH, and run `scripts\build_market_basket.bat` from the project root. On Linux/macOS with g++, run `bash scripts/build_market_basket.sh`. The Flask service can also compile the engine automatically when `g++` is available.
+`data/demo_catalog.csv` and `data/demo_sales.csv` are a matching demo store: 40 products in 9 categories and 900 receipts over the 150 days up to 14 December 2026. Regenerate them with `python scripts/generate_demo_dataset.py`.
 
-### Demo data
+1. Import `data/demo_catalog.csv` under **Import Data → Replace your product database**.
+2. Import `data/demo_sales.csv` under **Import Data → Import historical sales**. Stock is not changed, and receipts already imported are skipped.
 
-`data/demo_catalog.csv` and `data/demo_sales.csv` are a matching demo store: 40 products in 9 categories and 900 receipts over the 150 days up to 14 December 2026, with common product pairs (bread and butter, tea and milk, chips and cola and so on). Regenerate them with `python scripts/generate_demo_dataset.py`.
+## Tests
 
-1. Import `data/demo_catalog.csv` on **Import Data**. This replaces the catalog and clears existing sales, returns and purchases.
-2. Import `data/demo_sales.csv` on **Product Pair Insights → Import historical sales**. Sales are added without changing stock. Receipts already imported are skipped, so uploading the file twice does not double the data. Unknown cashier usernames are attributed to the owner running the import.
+```
+bash scripts/build_engine.sh            # optional: tests compile their own copy of the engine
+TEST_DATABASE_URL=postgresql://... pytest -q
+```
 
-To build sales from your own live catalog instead, run `python scripts/generate_demo_sales.py --receipts 240` and import `data/demo_sales_import.csv` the same way.
+The engine is compiled with AddressSanitizer for the tests, so memory errors and leaks fail them. Tests that need PostgreSQL (checkout, concurrent checkouts, returns, purchases, analytics, migrations) are skipped without `TEST_DATABASE_URL`. GitHub Actions runs everything on each pull request (`.github/workflows/tests.yml`).
+
+## AI features
+
+Ask ShopScope and AI Insights are owner-only and read-only. Set `GEMINI_API_KEY` on the server; the key is never sent to the browser. The assistant reads low stock, inventory value (at cost and at selling price), net sales by category and product, expenses and recent purchases.

@@ -1,0 +1,48 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SECRET_KEY: ci-only-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest
+      - name: Build the C++ engine (warnings are errors)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror app/engine/*.cpp -o /tmp/ssengine-strict
+          bash scripts/build_engine.sh
+      - name: Create test databases
+        run: |
+          psql postgresql://postgres:postgres@localhost:5432/postgres -c 'CREATE DATABASE shopscope_migrations'
+          psql postgresql://postgres:postgres@localhost:5432/postgres -c 'CREATE DATABASE shopscope_test'
+      - name: Migrations apply cleanly and match the models
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/shopscope_migrations
+        run: |
+          flask --app api.index db upgrade
+          flask --app api.index db check
+          flask --app api.index db downgrade a1c3e5f7b9d2
+          flask --app api.index db upgrade
+      - name: Tests (PostgreSQL + C++ engine under AddressSanitizer)
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/shopscope_test
+        run: pytest -q
