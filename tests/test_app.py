@@ -6,13 +6,16 @@ class TestConfig:
     SECRET_KEY = "test-secret"
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     ENABLE_DEMO_LOGIN = True
+    DEMO_STORE_CODE = "DEMO22"
     WTF_CSRF_ENABLED = False
 
 
 def _test_client():
+    from tests.conftest import make_store
     app = create_app(TestConfig)
     with app.app_context():
         db.create_all()
+        make_store("DEMO22", "Demo Store")
     return app.test_client()
 
 
@@ -55,7 +58,9 @@ def test_demo_session_cannot_create_staff_accounts():
     assert response.status_code == 302
     with client.application.app_context():
         from app.extensions import db
-        assert db.session.query(User).count() == 0
+        from app.tenancy import all_stores
+        with all_stores():
+            assert db.session.query(User).count() == 0
 
 
 def test_demo_session_cannot_run_importer():

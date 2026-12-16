@@ -7,7 +7,7 @@ from sqlalchemy.exc import ProgrammingError
 
 from app.extensions import db
 from app.services.engine import EngineUnavailableError
-from app.services.stock_age_service import run_costing
+from app.services.stock_age_service import run_costing_all_stores
 
 cron_bp = Blueprint("cron", __name__)
 
@@ -25,9 +25,9 @@ def engine_run():
     if not _authorised():
         abort(404)  # do not reveal that the route exists
     try:
-        count = run_costing(db.session)
+        results = run_costing_all_stores(db.session)
     except (EngineUnavailableError, ProgrammingError) as exc:
         db.session.rollback()
         current_app.logger.error("Scheduled engine run failed: %s", exc)
         return jsonify({"ok": False, "error": str(exc)}), 500
-    return jsonify({"ok": True, "products": count})
+    return jsonify({"ok": True, "stores": len(results), "products": sum(results.values())})

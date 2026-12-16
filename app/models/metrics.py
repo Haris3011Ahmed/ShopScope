@@ -3,10 +3,11 @@ from datetime import datetime
 from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.models.business import TenantMixin
 from app.models.base import MONEY, UNIT_COST, Base
 
 
-class ProductMetric(Base):
+class ProductMetric(TenantMixin, Base):
     """Results of the C++ engine's costing run, one row per product.
 
     Written only by app.services.stock_age_service; pages read it and never wait for the engine.

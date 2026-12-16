@@ -17,10 +17,14 @@ from app.services.returns_service import ReturnValidationError, create_return
 from app.services.sales_service import create_sale
 from app.services.stock_age_service import run_costing
 from app.services.stock_service import InsufficientStockError
+from app.tenancy import set_current_business, tenant_scope
+from tests.conftest import make_store
 
 
 @pytest.fixture()
 def shop(pg_app):
+    store = make_store("SHOP01", "Corner Shop")
+    set_current_business(store.id)
     owner = User(username="owner", full_name="Owner", hashed_password="x", role="owner")
     pantry, dairy = Category(name="Pantry"), Category(name="Dairy")
     db.session.add_all([owner, pantry, dairy])
@@ -31,7 +35,7 @@ def shop(pg_app):
                    stock_quantity=1, min_threshold=3)
     db.session.add_all([tea, milk])
     db.session.commit()
-    return {"owner": owner, "tea": tea, "milk": milk, "pantry": pantry}
+    return {"owner": owner, "tea": tea, "milk": milk, "pantry": pantry, "store": store}
 
 
 def test_checkout_deducts_stock_and_snapshots_price_and_cost(shop):
@@ -55,12 +59,12 @@ def test_checkout_without_enough_stock_changes_nothing(shop):
 
 
 def test_two_cashiers_cannot_both_sell_the_last_unit(pg_app, shop):
-    owner_id, milk_id = shop["owner"].id, shop["milk"].id
+    owner_id, milk_id, store_id = shop["owner"].id, shop["milk"].id, shop["store"].id
     barrier = threading.Barrier(2)
     outcomes = []
 
     def sell():
-        with pg_app.app_context():
+        with pg_app.app_context(), tenant_scope(store_id):
             cashier = db.session.get(User, owner_id)
             barrier.wait()
             try:
@@ -150,26 +154,34 @@ def test_cron_route_needs_the_secret(pg_app, shop):
     assert client.get("/cron/engine").status_code == 404
     assert client.get("/cron/engine", headers={"Authorization": "Bearer wrong"}).status_code == 404
     response = client.get("/cron/engine", headers={"Authorization": "Bearer cron-test-secret"})
-    assert response.status_code == 200 and response.get_json() == {"ok": True, "products": 2}
+    assert response.status_code == 200 and response.get_json() == {"ok": True, "stores": 1, "products": 2}
 
 
 def test_create_owner_command(pg_app):
+    store = make_store("CLI001", "Cli Store")
     runner = pg_app.test_cli_runner()
-    result = runner.invoke(args=["create-owner", "--username", "boss", "--full-name", "Boss",
-                                 "--password", "long-enough"])
+    result = runner.invoke(args=["create-owner", "--store-code", "cli001", "--username", "boss",
+                                 "--full-name", "Boss", "--password", "long-enough"])
     assert result.exit_code == 0, result.output
+    set_current_business(store.id)
     assert db.session.execute(select(User.role).where(User.username == "boss")).scalar_one() == "owner"
-    again = runner.invoke(args=["create-owner", "--username", "boss", "--full-name", "B", "--password", "long-enough"])
+    again = runner.invoke(args=["create-owner", "--store-code", "CLI001", "--username", "boss",
+                                "--full-name", "B", "--password", "long-enough"])
     assert again.exit_code != 0 and "already taken" in again.output
+    unknown = runner.invoke(args=["create-owner", "--store-code", "NOPE99", "--username", "x",
+                                  "--full-name", "X", "--password", "long-enough"])
+    assert unknown.exit_code != 0 and "no store has this code" in unknown.output
 
 
 def test_recalculate_explains_a_missing_migration_instead_of_failing(pg_app, shop):
     from sqlalchemy import text
+    owner_id, store_id = shop["owner"].id, shop["store"].id
     db.session.execute(text("DROP TABLE product_metrics"))
     db.session.commit()
     client = pg_app.test_client()
     with client.session_transaction() as session:
-        session["user"] = {"id": shop["owner"].id, "username": "owner", "full_name": "Owner", "role": "owner"}
+        session["user"] = {"id": owner_id, "username": "owner", "full_name": "Owner", "role": "owner",
+                           "business_id": store_id}
     response = client.post("/analytics/recalculate", data={"period": "30"}, follow_redirects=True)
     assert response.status_code == 200
     assert b"db upgrade" in response.data

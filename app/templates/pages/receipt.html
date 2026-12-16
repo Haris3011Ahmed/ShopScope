@@ -18,9 +18,9 @@
         <div class="receipt-meta"><span>Time: {{ sale.created_at.strftime('%I:%M %p') if sale.created_at else '' }}</span><span>Cashier: {{ sale.cashier_name }}</span></div>
         {% if sale.customer_name %}<div class="receipt-meta"><span>Customer: {{ sale.customer_name }}</span></div>{% endif %}
         <table class="receipt-lines"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
-          {% for item in sale['items'] %}<tr><td>{{ item.product_name }}</td><td class="num">{{ item.quantity }}</td><td class="num">Rs {{ '%.2f'|format(item.unit_price) }}</td><td class="num">Rs {{ '%.2f'|format(item.subtotal) }}</td></tr>{% endfor %}
+          {% for item in sale['items'] %}<tr><td>{{ item.product_name }}</td><td class="num">{{ item.quantity }}</td><td class="num">{{ currency }} {{ '%.2f'|format(item.unit_price) }}</td><td class="num">{{ currency }} {{ '%.2f'|format(item.subtotal) }}</td></tr>{% endfor %}
         </tbody></table>
-        <div class="receipt-summary"><div><span>Items</span><span>{{ sale['items']|sum(attribute='quantity') }}</span></div><div class="grand"><span>Total</span><span>Rs {{ '%.2f'|format(sale.total_amount) }}</span></div><div><span>Payment method</span><strong style="text-transform:capitalize">{{ sale.payment_method }}</strong></div></div>
+        <div class="receipt-summary"><div><span>Items</span><span>{{ sale['items']|sum(attribute='quantity') }}</span></div><div class="grand"><span>Total</span><span>{{ currency }} {{ '%.2f'|format(sale.total_amount) }}</span></div><div><span>Payment method</span><strong style="text-transform:capitalize">{{ sale.payment_method }}</strong></div></div>
         <footer class="receipt-footer"><strong>Thank you!</strong><br>We appreciate your business.<br>Keep this receipt for returns or exchanges.</footer>
       </section>
       <div class="receipt-actions"><button class="btn btn-primary" type="button" onclick="window.print()">Print receipt</button><a class="btn btn-outline" href="{{ url_for('sales.pos') }}">New sale</a></div>

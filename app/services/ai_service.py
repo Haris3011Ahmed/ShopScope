@@ -8,10 +8,10 @@ from google.genai import types
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from flask import current_app
 
 from app.models import Expense, Product, Purchase
 from app.services.analytics_service import store_analytics
+from app.services.store_service import currency_code, store_timezone
 
 
 TOPICS = {
@@ -79,8 +79,8 @@ def store_snapshot(db):
     low = [{"name": p.name, "stock": p.stock_quantity, "threshold": p.min_threshold}
            for p in products if p.stock_quantity <= p.min_threshold]
     # Totals come from SQL: net of returns, stock valued at cost.
-    stats = store_analytics(db.session, "all", current_app.config.get("BUSINESS_TIMEZONE", "Asia/Karachi"))
-    inventory = {"currency": "PKR", "cost_value": stats["inventory_value"], "sell_value": stats["inventory_retail"],
+    stats = store_analytics(db.session, "all", store_timezone())
+    inventory = {"currency": currency_code(), "cost_value": stats["inventory_value"], "sell_value": stats["inventory_retail"],
                  "product_count": stats["product_count"]}
     sales_summary = {
         "sale_count": stats["receipts"],
@@ -123,7 +123,7 @@ def chat(db, message: str, history: list[dict[str, str]]):
         system_instruction=("You are ShopScope, an assistant for a small retail store owner. "
             "Use the provided read-only functions to fetch current store data before answering questions about this store. "
             "Never invent missing data; say when data could not be loaded or is insufficient. "
-            "Give concise, practical answers in the store's currency (PKR). Do not claim to perform changes."),
+            f"Give concise, practical answers in the store's currency ({currency_code()}). Do not claim to perform changes."),
         tools=[types.Tool(function_declarations=[types.FunctionDeclaration(**tool) for tool in TOOL_DECLARATIONS])],
         temperature=0.3,
     )

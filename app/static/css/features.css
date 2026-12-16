@@ -194,3 +194,5 @@
 
 /* ---------- forms within modals/panels ---------- */
 .image-upload-field input[type="file"] { padding: 8px; height: auto; }
+.settings-form .field-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 7px; }
+.settings-form .input, .settings-form .select-native { width: 100%; }

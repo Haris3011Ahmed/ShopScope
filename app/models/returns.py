@@ -3,10 +3,11 @@ from datetime import datetime
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.models.business import TenantMixin
 from app.models.base import Base
 
 
-class Return(Base):
+class Return(TenantMixin, Base):
     __tablename__ = "returns"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -18,7 +19,7 @@ class Return(Base):
     items: Mapped[list["ReturnItem"]] = relationship(back_populates="return_", lazy="selectin")
 
 
-class ReturnItem(Base):
+class ReturnItem(TenantMixin, Base):
     __tablename__ = "return_items"
     __table_args__ = (CheckConstraint("quantity > 0", name="ck_return_items_qty_positive"),)
 

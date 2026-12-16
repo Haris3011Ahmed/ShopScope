@@ -3,10 +3,11 @@ from datetime import date, datetime
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.models.business import TenantMixin
 from app.models.base import MONEY, Base
 
 
-class Expense(Base):
+class Expense(TenantMixin, Base):
     __tablename__ = "expenses"
     __table_args__ = (CheckConstraint("amount > 0", name="ck_expenses_amount_positive"),)
 

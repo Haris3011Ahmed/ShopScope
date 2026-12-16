@@ -13,6 +13,7 @@ def create_app(config_object=Config):
     app.config.from_object(config_object)
     app.config.setdefault("BUSINESS_TIMEZONE", "Asia/Karachi")
     app.config.setdefault("CRON_SECRET", "")
+    app.config.setdefault("DEMO_STORE_CODE", "")
     _require_real_secret_key(app)
     _require_database_on_vercel(app)
 
@@ -22,6 +23,7 @@ def create_app(config_object=Config):
     csrf.init_app(app)
     # Import all tables so Alembic sees the complete consolidated metadata.
     from app import models  # noqa: F401
+    from app import tenancy  # noqa: F401  (registers the per-store query filter)
 
     from app.routes.web import web_bp
     from app.routes.inventory import inventory_bp
@@ -46,7 +48,8 @@ def create_app(config_object=Config):
 
     @app.context_processor
     def inject_shell_state():
-        from flask import session
+        from flask import g, session
+        from app.services.store_service import currency_symbol
         def category_colors(name):
             palette = [("#e0923e", "#c2603a"), ("#3f8f5c", "#2f6b46"),
                        ("#7c5cff", "#c2437a"), ("#3b82f6", "#06b6d4"),
@@ -55,8 +58,10 @@ def create_app(config_object=Config):
             for char in name:
                 value = (value * 31 + ord(char)) & 0xFFFFFFFF
             return palette[value % len(palette)]
+        store = g.get("store")
         return {"current_user": session.get("user"), "appearance": session.get("appearance", {}),
-                "category_colors": category_colors}
+                "category_colors": category_colors, "current_store": store,
+                "currency": currency_symbol(store["currency"]) if store else "Rs"}
 
     return app
 
