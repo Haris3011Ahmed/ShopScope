@@ -75,7 +75,7 @@ def test_import_route_requires_owner_and_blocks_demo():
     with app.app_context():
         db.create_all()
     client = app.test_client()
-    assert client.post("/insights/basket/import").headers["Location"].endswith("/login")
+    assert client.post("/import/sales").headers["Location"].endswith("/login")
     client.post("/demo-login")
-    response = client.post("/insights/basket/import")
+    response = client.post("/import/sales")
     assert response.headers["Location"].endswith("/")

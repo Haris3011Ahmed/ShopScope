@@ -11,6 +11,8 @@ from config import DEV_SECRET_KEY, Config
 def create_app(config_object=Config):
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.config.from_object(config_object)
+    app.config.setdefault("BUSINESS_TIMEZONE", "Asia/Karachi")
+    app.config.setdefault("CRON_SECRET", "")
     _require_real_secret_key(app)
     _require_database_on_vercel(app)
 
@@ -28,7 +30,7 @@ def create_app(config_object=Config):
     from app.routes.operations import ops_bp
     from app.routes.importer import importer_bp
     from app.routes.ai import ai_bp
-    from app.routes.market_basket import basket_bp
+    from app.routes.cron import cron_bp
     app.register_blueprint(web_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(purchases_bp)
@@ -37,7 +39,10 @@ def create_app(config_object=Config):
     app.register_blueprint(ops_bp)
     app.register_blueprint(importer_bp)
     app.register_blueprint(ai_bp)
-    app.register_blueprint(basket_bp)
+    app.register_blueprint(cron_bp)
+
+    from app.cli import register_cli
+    register_cli(app)
 
     @app.context_processor
     def inject_shell_state():

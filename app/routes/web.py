@@ -16,7 +16,6 @@ NAV_ITEMS = [
     ("Expenses", "/expenses", "receipt", ["owner"]),
     ("Staff", "/staff", "users", ["owner"]),
     ("Analytics", "/analytics", "chart", ["owner"]),
-    ("Product Pair Insights", "/insights/basket", "chart-no-axes-combined", ["owner"]),
     ("AI Insights", "/projections", "sparkles", ["owner"]),
     ("Ask ShopScope", "/ask", "message", ["owner"]),
     ("Appearance", "/appearance", "palette", ["owner", "cashier", "stock_keeper"]),

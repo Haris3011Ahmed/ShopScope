@@ -2,6 +2,7 @@
 
 from app.models.base import Base
 from app.models.expense import Expense
+from app.models.metrics import ProductMetric
 from app.models.product import Category, Product
 from app.models.purchase import Purchase
 from app.models.returns import Return, ReturnItem
@@ -13,6 +14,7 @@ __all__ = [
     "Category",
     "Expense",
     "Product",
+    "ProductMetric",
     "Purchase",
     "Return",
     "ReturnItem",

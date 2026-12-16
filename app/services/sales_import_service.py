@@ -16,18 +16,15 @@ Columns (header names are case-insensitive):
 """
 from __future__ import annotations
 
-import csv
-import io
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from sqlalchemy import select
 
 from app.models import Product, Sale, SaleItem, User
+from app.services import engine
 
 MAX_RECEIPTS = 5000
-MAX_ROWS = 50000
-REQUIRED = ("receipt_key", "sold_at", "product_name", "quantity")
 
 
 class SalesImportError(ValueError):
@@ -55,65 +52,28 @@ def _parse_time(raw: str, row_num: int) -> datetime:
 
 
 def parse_sales_csv(content: bytes) -> list[_Receipt]:
+    """Validate the rows in the C++ engine, then group them into receipts."""
     try:
-        text = content.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        text = content.decode("latin-1")
-    rows = [row for row in csv.reader(io.StringIO(text)) if any(cell.strip() for cell in row)]
-    if len(rows) < 2:
-        raise SalesImportError("The file needs a header row and at least one sale line.")
-    if len(rows) - 1 > MAX_ROWS:
-        raise SalesImportError(f"The file is limited to {MAX_ROWS:,} sale lines.")
-    header = ["_".join(h.strip().lower().split()) for h in rows[0]]
-    missing = [name for name in REQUIRED if name not in header]
-    if missing:
-        raise SalesImportError("Missing required column(s): " + ", ".join(missing) + ".")
-    index = {name: header.index(name) for name in header}
+        result = engine.run("import", "sales", input_name="sales.csv", input_bytes=content)
+    except engine.EngineUnavailableError as exc:
+        raise SalesImportError(str(exc)) from None
+    if result.errors:
+        shown = result.errors[:5]
+        more = len(result.errors) - len(shown)
+        raise SalesImportError(" ".join(shown) + (f" (and {more} more problems)" if more > 0 else ""))
 
     receipts: dict[str, _Receipt] = {}
-    for row_num, row in enumerate(rows[1:], start=2):
-        def cell(name, row=row):
-            i = index.get(name)
-            return row[i].strip() if i is not None and i < len(row) else ""
-
-        key = cell("receipt_key")
-        if not key:
-            raise SalesImportError(f"Row {row_num}: receipt_key cannot be empty.")
-        product_name = cell("product_name")
-        if not product_name:
-            raise SalesImportError(f"Row {row_num}: product_name cannot be empty.")
-        try:
-            quantity = int(cell("quantity"))
-        except ValueError:
-            raise SalesImportError(f"Row {row_num}: quantity must be a whole number.") from None
-        if not 1 <= quantity <= 10_000:
-            raise SalesImportError(f"Row {row_num}: quantity must be from 1 to 10,000.")
-        price = None
-        if cell("unit_price"):
-            try:
-                price = float(cell("unit_price").replace(",", ""))
-            except ValueError:
-                raise SalesImportError(f"Row {row_num}: unit_price must be a number.") from None
-            if not 0 <= price <= 100_000_000:
-                raise SalesImportError(f"Row {row_num}: unit_price must be between 0 and 100,000,000.")
-        method = (cell("payment_method") or "cash").lower()
-        if method not in ("cash", "card"):
-            raise SalesImportError(f"Row {row_num}: payment_method must be cash or card.")
-        customer = cell("customer_name") or None
-        if customer and len(customer) > 200:
-            raise SalesImportError(f"Row {row_num}: customer_name exceeds 200 characters.")
-
+    for row_num, key, sold_at, product_name, quantity, price, cashier, customer, method in engine.tsv_rows(result.output):
         receipt = receipts.get(key)
         if receipt is None:
             if len(receipts) >= MAX_RECEIPTS:
                 raise SalesImportError(f"The file is limited to {MAX_RECEIPTS:,} receipts.")
             receipt = receipts[key] = _Receipt(
-                key=key, sold_at=_parse_time(cell("sold_at"), row_num),
-                cashier_username=cell("cashier_username"), customer_name=customer,
-                payment_method=method,
+                key=key, sold_at=_parse_time(sold_at, int(row_num)),
+                cashier_username=cashier, customer_name=customer or None, payment_method=method,
             )
-        line = receipt.lines.setdefault(product_name.lower(), [product_name, 0, price])
-        line[1] += quantity
+        line = receipt.lines.setdefault(product_name.lower(), [product_name, 0, float(price) if price else None])
+        line[1] += int(quantity)
     return list(receipts.values())
 
 

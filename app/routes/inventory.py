@@ -84,7 +84,7 @@ def index():
     )
     categories = list_categories(db.session)
     low_stock_count = len(list_products(db.session, low_stock_only=True))
-    inventory_value = sum((p.sell_price or 0) * (p.stock_quantity or 0) for p in products)
+    inventory_value = sum((p.cost_price or 0) * (p.stock_quantity or 0) for p in products)
     return render_template(
         "pages/inventory.html",
         products=products,

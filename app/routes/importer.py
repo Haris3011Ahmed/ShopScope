@@ -2,8 +2,9 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from sqlalchemy import delete
 from app.extensions import db
-from app.models import Category, Product, Purchase, Return, ReturnItem, Sale, SaleItem
+from app.models import Category, Product, Purchase, Return, ReturnItem, Sale, SaleItem, User
 from app.services.import_parser import ImportParseError, parse_import_file
+from app.services.sales_import_service import SalesImportError, import_sales, parse_sales_csv
 
 importer_bp = Blueprint("importer", __name__)
 MAX_IMPORT_BYTES = 10 * 1024 * 1024
@@ -74,6 +75,41 @@ def index():
                     db.session.rollback()
                     raise
     return render_template("pages/importer.html", summary=summary, active_page="import", nav_items=_nav_items())
+
+
+@importer_bp.post("/import/sales")
+def import_sales_csv():
+    """Add historical sales from a CSV without touching stock or the catalog."""
+    denied = _guard()
+    if denied:
+        return denied
+    user_data = session.get("user") or {}
+    owner = db.session.get(User, user_data.get("id")) if user_data.get("id") else None
+    if owner is None:
+        flash("Importing sales requires a signed-in owner account.", "error")
+        return redirect(url_for("importer.index"))
+    upload = request.files.get("file")
+    if not upload or not upload.filename:
+        flash("Choose a sales CSV file to import.", "error")
+        return redirect(url_for("importer.index"))
+    if not upload.filename.lower().endswith(".csv"):
+        flash("Sales imports must be a .csv file.", "error")
+        return redirect(url_for("importer.index"))
+    content = upload.read(MAX_IMPORT_BYTES + 1)
+    if len(content) > MAX_IMPORT_BYTES:
+        flash("File is too large. Maximum size is 10 MB.", "error")
+        return redirect(url_for("importer.index"))
+    try:
+        result = import_sales(db.session, parse_sales_csv(content), owner)
+    except SalesImportError as exc:
+        db.session.rollback()
+        flash(str(exc), "error")
+        return redirect(url_for("importer.index"))
+    message = f"Imported {result['receipts']} receipts ({result['lines']} sale lines). Stock was not changed."
+    if result["skipped"]:
+        message += f" Skipped {result['skipped']} receipts that were already imported."
+    flash(message, "success")
+    return redirect(url_for("importer.index"))
 
 
 def _nav_items():

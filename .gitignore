@@ -10,13 +10,9 @@ __pycache__/
 *.dump
 *.backup
 
-# Compiled C++ binaries
-app/cpp/*.exe
-app/cpp/market_basket
-app/cpp/costing
-app/cpp/summary
-app/cpp/inventory_filter
-app/cpp/csv_rows
+# Compiled C++ engine
+app/engine/ssengine
+app/engine/ssengine.exe
 
 shopscope_backup.dump
 config.py
