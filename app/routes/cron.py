@@ -3,6 +3,8 @@ import hmac
 
 from flask import Blueprint, abort, current_app, jsonify, request
 
+from sqlalchemy.exc import ProgrammingError
+
 from app.extensions import db
 from app.services.engine import EngineUnavailableError
 from app.services.stock_age_service import run_costing
@@ -24,7 +26,7 @@ def engine_run():
         abort(404)  # do not reveal that the route exists
     try:
         count = run_costing(db.session)
-    except EngineUnavailableError as exc:
+    except (EngineUnavailableError, ProgrammingError) as exc:
         db.session.rollback()
         current_app.logger.error("Scheduled engine run failed: %s", exc)
         return jsonify({"ok": False, "error": str(exc)}), 500

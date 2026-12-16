@@ -4,6 +4,8 @@ Attribution: Haris (expenses/staff/analytics); Arslan (appearance/frontend).
 from datetime import date
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 
+from sqlalchemy.exc import ProgrammingError
+
 from app.extensions import db
 from app.models import Expense, User
 from app.services.expense_service import list_expenses, create_expense, delete_expense
@@ -188,6 +190,11 @@ def analytics_recalculate():
     except EngineUnavailableError as exc:
         db.session.rollback()
         flash(str(exc), "error")
+    except ProgrammingError:
+        # product_metrics is created by migration c7d2e4f6a8b1; say so instead of a blank 500 page.
+        db.session.rollback()
+        flash("Stock age can't be saved yet: the database is missing the product_metrics table. "
+              "Run `flask --app api.index db upgrade` against the production database, then try again.", "error")
     return redirect(url_for("operations.analytics", period=request.form.get("period", "30")))
 
 

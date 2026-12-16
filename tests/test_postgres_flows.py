@@ -161,3 +161,16 @@ def test_create_owner_command(pg_app):
     assert db.session.execute(select(User.role).where(User.username == "boss")).scalar_one() == "owner"
     again = runner.invoke(args=["create-owner", "--username", "boss", "--full-name", "B", "--password", "long-enough"])
     assert again.exit_code != 0 and "already taken" in again.output
+
+
+def test_recalculate_explains_a_missing_migration_instead_of_failing(pg_app, shop):
+    from sqlalchemy import text
+    db.session.execute(text("DROP TABLE product_metrics"))
+    db.session.commit()
+    client = pg_app.test_client()
+    with client.session_transaction() as session:
+        session["user"] = {"id": shop["owner"].id, "username": "owner", "full_name": "Owner", "role": "owner"}
+    response = client.post("/analytics/recalculate", data={"period": "30"}, follow_redirects=True)
+    assert response.status_code == 200
+    assert b"db upgrade" in response.data
+    ProductMetric.__table__.create(db.engine)  # let the fixture drop it again
