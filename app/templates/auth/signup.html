@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}Register your store · ShopScope{% endblock %}
+{% block body %}
+<div class="auth-screen">
+  {% include 'partials/canvas.html' %}
+  <div class="auth-layout auth-layout-signup">
+    <section class="auth-showcase" aria-label="Why ShopScope">
+      <div class="auth-brand"><span class="auth-brand-mark">{{ render_icon('chart', 19) }}</span><span>ShopScope</span></div>
+      <div class="auth-showcase-copy">
+        <span class="auth-kicker">{{ render_icon('store', 14) }} FOR ANY RETAIL STORE</span>
+        <h1>Open your<br><span>store here.</span></h1>
+        <p>Point of sale, stock, purchases, expenses and analytics for your shop, free to start.</p>
+        <ul class="auth-benefits">
+          <li>{{ render_icon('shield', 17) }}<span><strong>Your data stays yours.</strong> Every store is kept completely separate from every other store.</span></li>
+          <li>{{ render_icon('users', 17) }}<span><strong>Bring your team.</strong> Add cashiers and stock keepers with their own logins.</span></li>
+          <li>{{ render_icon('boxes', 17) }}<span><strong>Your categories.</strong> Start with suggestions for your kind of store, then add your own.</span></li>
+        </ul>
+      </div>
+    </section>
+    <section class="auth-panel-wrap">
+      <div class="auth-card auth-card-wide">
+        <div class="auth-mobile-brand"><span class="auth-brand-mark">{{ render_icon('chart', 19) }}</span><span>ShopScope</span></div>
+        <div class="auth-wordmark"><span class="auth-kicker">REGISTER YOUR STORE</span><h2 class="font-display">Tell us about your shop.</h2><p>Takes about a minute. You will get a store code to sign in with.</p></div>
+        <form class="auth-form" method="post" action="{{ url_for('web.signup') }}" id="signup-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="auth-honeypot" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+
+          <div class="auth-form-section">
+            <h3>Your store</h3>
+            <div class="auth-grid">
+              <div class="field field-wide"><label for="store_name">Store name</label><input class="input" id="store_name" name="store_name" maxlength="120" value="{{ form.get('store_name', '') }}" placeholder="e.g. Al-Madina General Store" required></div>
+              <div class="field field-wide"><label for="business_type">What do you sell?</label>
+                <select class="select-native" id="business_type" name="business_type" required>
+                  <option value="" disabled {{ 'selected' if not form.get('business_type') }}>Choose a store type</option>
+                  {% for kind in business_types %}<option value="{{ kind }}" {{ 'selected' if form.get('business_type') == kind }}>{{ kind }}</option>{% endfor %}
+                </select></div>
+              <div class="field"><label for="country">Country</label>
+                <select class="select-native" id="country" name="country" required>
+                  <option value="" disabled {{ 'selected' if not form.get('country') }}>Choose a country</option>
+                  {% for code, info in countries.items()|sort(attribute='1.0') %}<option value="{{ code }}" data-currency="{{ info[1] }}" data-timezone="{{ info[2] }}" {{ 'selected' if form.get('country') == code }}>{{ info[0] }}</option>{% endfor %}
+                </select></div>
+              <div class="field"><label for="city">City <span class="muted">(optional)</span></label><input class="input" id="city" name="city" maxlength="80" value="{{ form.get('city', '') }}"></div>
+              <div class="field"><label for="currency">Currency</label>
+                <select class="select-native" id="currency" name="currency" required>
+                  {% for code, info in currencies.items() %}<option value="{{ code }}" {{ 'selected' if form.get('currency', 'PKR') == code }}>{{ code }} · {{ info[0] }}</option>{% endfor %}
+                </select></div>
+              <div class="field"><label for="timezone">Time zone</label>
+                <select class="select-native" id="timezone" name="timezone" required>
+                  {% for tz in timezones %}<option value="{{ tz }}" {{ 'selected' if form.get('timezone', 'Asia/Karachi') == tz }}>{{ tz|replace('_', ' ') }}</option>{% endfor %}
+                </select></div>
+              <div class="field field-wide"><label for="phone">Store phone <span class="muted">(optional)</span></label><input class="input" id="phone" name="phone" type="tel" maxlength="30" value="{{ form.get('phone', '') }}" placeholder="+92 300 1234567"></div>
+            </div>
+          </div>
+
+          <div class="auth-form-section">
+            <h3>Starting categories</h3>
+            <label class="auth-check"><input type="checkbox" name="starter_categories" value="yes" {{ 'checked' if not form or form.get('starter_categories') == 'yes' }}><span>Add suggested categories for my kind of store. You can rename, add or remove them later.
+              <span class="auth-chips" id="starter-preview"></span></span></label>
+          </div>
+
+          <div class="auth-form-section">
+            <h3>Owner account</h3>
+            <div class="auth-grid">
+              <div class="field field-wide"><label for="full_name">Your full name</label><input class="input" id="full_name" name="full_name" maxlength="100" value="{{ form.get('full_name', '') }}" autocomplete="name" required></div>
+              <div class="field field-wide"><label for="username">Username</label><input class="input" id="username" name="username" maxlength="50" value="{{ form.get('username', '') }}" autocomplete="username" pattern="\S+" title="No spaces" required><p class="auth-hint">Only needs to be unique inside your store.</p></div>
+              <div class="field"><label for="password">Password</label><input class="input" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
+              <div class="field"><label for="password_confirm">Confirm password</label><input class="input" id="password_confirm" name="password_confirm" type="password" minlength="8" autocomplete="new-password" required></div>
+            </div>
+          </div>
+
+          <button class="btn btn-lg" type="submit">Create my store {{ render_icon('arrow-right', 17) }}</button>
+        </form>
+        <p class="auth-switch">Already registered? <a href="{{ url_for('web.login') }}">Sign in with your store code</a></p>
+        <div class="auth-card-foot"><span>SHOP SCOPE</span><span>BUSINESS, IN BETTER FOCUS.</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  var starters = {{ starter_categories|tojson }};
+  var type = document.getElementById('business_type');
+  var country = document.getElementById('country');
+  var preview = document.getElementById('starter-preview');
+  function showStarters() {
+    preview.textContent = '';
+    (starters[type.value] || []).forEach(function (name) {
+      var chip = document.createElement('span'); chip.textContent = name; preview.appendChild(chip);
+    });
+  }
+  type.addEventListener('change', showStarters);
+  country.addEventListener('change', function () {
+    var option = country.options[country.selectedIndex];
+    if (option.dataset.currency) document.getElementById('currency').value = option.dataset.currency;
+    if (option.dataset.timezone) document.getElementById('timezone').value = option.dataset.timezone;
+  });
+  var form = document.getElementById('signup-form');
+  form.addEventListener('submit', function (event) {
+    var confirm = document.getElementById('password_confirm');
+    if (confirm.value !== document.getElementById('password').value) {
+      event.preventDefault(); confirm.setCustomValidity('The passwords do not match.'); confirm.reportValidity();
+    }
+  });
+  document.getElementById('password_confirm').addEventListener('input', function () { this.setCustomValidity(''); });
+  showStarters();
+})();
+</script>
+{% endblock %}

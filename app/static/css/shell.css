@@ -58,6 +58,9 @@
 .topbar-action:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
 .topbar-action svg { color: var(--accent); }
 .topbar-action-danger { color: var(--danger, #c2413b); }
+.topbar-store { margin-right: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--text-primary); }
+.topbar-store svg { color: var(--accent); }
+a.topbar-action { text-decoration: none; }
 .topbar-action-danger svg { color: currentColor; }
 
 .content {

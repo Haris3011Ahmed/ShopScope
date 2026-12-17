@@ -1,6 +1,7 @@
 from logging.config import fileConfig
 from flask import current_app
 from alembic import context
+from sqlalchemy import text
 
 config = context.config
 if config.config_file_name is not None:
@@ -36,6 +37,10 @@ def run_migrations_online():
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
         with context.begin_transaction():
+            if connection.dialect.name == "postgresql":
+                # Migrations work on every store's rows, so row-level security is
+                # switched off for this transaction only.
+                connection.execute(text("SELECT set_config('app.rls_bypass', 'on', true)"))
             context.run_migrations()
 
 

@@ -7,9 +7,13 @@ int main(int argc,char**argv)
     int stock=std::atoi(argv[1]),
     qty=std::atoi(argv[3]);
     double avg=std::atof(argv[2]),cost=std::atof(argv[4]);
-    if(stock<0||qty<0||avg<0||cost<0)return 3;
-    if(qty==0)std::cout<<avg;
-    else if(stock==0)std::cout<<cost;
-    else std::cout<<(stock*avg+qty*cost)/(stock+qty);
+    if(stock<0||qty<0||avg<0||cost<0)
+        return 3;
+    if(qty==0)
+    std::cout<<avg;
+    else if(stock==0)
+    std::cout<<cost;
+    else 
+    std::cout<<(stock*avg+qty*cost)/(stock+qty);
     return 0;
 }

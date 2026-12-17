@@ -1,20 +1,24 @@
 """Owner operations: expenses, staff, analytics and appearance.
 Attribution: Haris (expenses/staff/analytics); Arslan (appearance/frontend).
 """
-from datetime import date, datetime, timedelta, timezone
+from datetime import date
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
-from sqlalchemy import select, func
-from sqlalchemy.exc import IntegrityError
+
+from sqlalchemy.exc import ProgrammingError
 
 from app.extensions import db
-from app.models import Expense, Product, Sale, SaleItem, User
+from app.models import Expense, User
 from app.services.expense_service import list_expenses, create_expense, delete_expense
 from app.services.user_service import (
     list_users, create_user, update_user, UsernameTakenError,
     UserNotFoundError, SelfChangeError,
 )
-from app.services.cpp_summary_service import summarize as cpp_summarize
-from app.services.cpp_inventory_service import filter_products as cpp_filter_products
+from app.services.analytics_service import store_analytics
+from app.services.engine import EngineUnavailableError
+from app.services.store_service import store_timezone
+from app.services.stock_age_service import oldest_stock, run_costing
+
+PERIOD_LABELS = [("7", "7 days"), ("30", "30 days"), ("90", "90 days"), ("365", "12 months"), ("all", "All time")]
 
 ops_bp = Blueprint("operations", __name__)
 
@@ -67,11 +71,14 @@ def expenses():
             flash("Enter a valid category, positive amount and date.", "error")
     date_from, date_to = _date_arg(request.args.get("date_from")), _date_arg(request.args.get("date_to"))
     rows = list_expenses(db.session, date_from, date_to)
-    expense_summary = cpp_summarize((row.category, row.amount) for row in rows)
-    total = expense_summary["total"]
+    amounts = [float(row.amount) for row in rows]
+    total = round(sum(amounts), 2)
+    by_category = {}
+    for row in rows:
+        by_category[row.category] = by_category.get(row.category, 0.0) + float(row.amount)
     return render_template("pages/expenses.html", expenses=rows, total=total,
-        average=expense_summary["average"], highest=expense_summary["highest"],
-        by_category=expense_summary["groups"],
+        average=round(total / len(amounts), 2) if amounts else 0.0, highest=max(amounts, default=0.0),
+        by_category=sorted(by_category.items(), key=lambda item: item[1], reverse=True),
         date_from=request.args.get("date_from", ""), date_to=request.args.get("date_to", ""), today=date.today().isoformat(),
         active_page="expenses", nav_items=_nav_items())
 
@@ -102,6 +109,8 @@ def staff():
                 "full_name": request.form.get("full_name", "").strip(),
                 "password": request.form.get("password", ""),
                 "role": request.form.get("role", ""),
+                # Owners hand out a temporary password; the new member picks their own at first sign-in.
+                "temporary_password": True,
             }
             if not values["username"] or len(values["username"]) > 50:
                 raise ValueError("Username is required and must be at most 50 characters.")
@@ -110,7 +119,9 @@ def staff():
             if len(values["password"]) < 8:
                 raise ValueError("Password must contain at least 8 characters.")
             create_user(db.session, values)
-            flash("Staff account created.", "success")
+            flash(f"Account created. {values['full_name']} signs in with store code "
+                  f"{session['user'].get('store_code', '')}, username {values['username']} and the temporary "
+                  "password, then chooses their own.", "success")
             return redirect(url_for("operations.staff"))
         except UsernameTakenError:
             flash("That username is already in use.", "error")
@@ -165,35 +176,31 @@ def analytics():
     denied = _guard()
     if denied:
         return denied
-    sales = list(db.session.execute(select(Sale).order_by(Sale.created_at)).scalars().all())
-    products = list(db.session.execute(select(Product).where(Product.is_active.is_(True))).scalars().all())
-    expenses = list_expenses(db.session)
-    # C++ calculates KPI totals and grouped revenue; sale-time cost snapshots stay authoritative.
-    revenue = cpp_summarize(("Revenue", s.total_amount) for s in sales)["total"]
-    cogs = cpp_summarize(("COGS", (i.unit_cost or 0) * i.quantity) for s in sales for i in s.items)["total"]
-    total_expenses = cpp_summarize(("Expenses", e.amount) for e in expenses)["total"]
-    gross_profit = revenue - cogs
-    inventory_value = cpp_summarize(("Inventory", p.sell_price * p.stock_quantity) for p in products)["total"]
-    category_rows, day_rows, product_rows = [], [], []
-    for sale in sales:
-        day = sale.created_at.date().isoformat() if sale.created_at else "Unknown"
-        day_rows.append((day, sale.total_amount))
-        for item in sale.items:
-            product = item.product
-            category = product.category.name if product and product.category else "Uncategorized"
-            category_rows.append((category, item.subtotal))
-            pname = product.name if product else f"Product #{item.product_id}"
-            product_rows.append((pname + "\x1f" + category, item.subtotal))
-    trend = sorted(cpp_summarize(day_rows)["groups"])[-30:]
-    category_data = cpp_summarize(category_rows)["groups"]
-    product_groups = cpp_summarize(product_rows)["groups"][:5]
-    top_products = [{"name": key.split("\x1f", 1)[0], "category": key.split("\x1f", 1)[1], "revenue": value} for key, value in product_groups]
-    return render_template("pages/analytics.html",
-        revenue=revenue, cogs=cogs, gross_profit=gross_profit, total_expenses=total_expenses,
-        net_profit=gross_profit-total_expenses, inventory_value=inventory_value,
-        category_data=category_data, trend=trend, top_products=top_products,
-        low_stock_count=len(cpp_filter_products(products, low_stock_only=True)),
-        product_count=len(products), active_page="analytics", nav_items=_nav_items())
+    data = store_analytics(db.session, request.args.get("period", "30"), store_timezone())
+    aged_stock, metrics_computed_at = oldest_stock(db.session)
+    return render_template("pages/analytics.html", **data, periods=PERIOD_LABELS,
+        aged_stock=aged_stock, metrics_computed_at=metrics_computed_at,
+        active_page="analytics", nav_items=_nav_items())
+
+
+@ops_bp.post("/analytics/recalculate")
+def analytics_recalculate():
+    """Run the C++ costing module now instead of waiting for the nightly run."""
+    denied = _guard()
+    if denied:
+        return denied
+    try:
+        count = run_costing(db.session)
+        flash(f"Stock age recalculated for {count} products.", "success")
+    except EngineUnavailableError as exc:
+        db.session.rollback()
+        flash(str(exc), "error")
+    except ProgrammingError:
+        # product_metrics is created by migration c7d2e4f6a8b1; say so instead of a blank 500 page.
+        db.session.rollback()
+        flash("Stock age can't be saved yet: the database is missing the product_metrics table. "
+              "Run `flask --app api.index db upgrade` against the production database, then try again.", "error")
+    return redirect(url_for("operations.analytics", period=request.form.get("period", "30")))
 
 
 @ops_bp.route("/appearance", methods=["GET", "POST"])
