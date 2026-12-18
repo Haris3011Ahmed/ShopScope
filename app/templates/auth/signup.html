@@ -8,7 +8,6 @@
     <section class="auth-showcase" aria-label="Why ShopScope">
       <div class="auth-brand"><span class="auth-brand-mark">{{ render_icon('chart', 19) }}</span><span>ShopScope</span></div>
       <div class="auth-showcase-copy">
-        <span class="auth-kicker">{{ render_icon('store', 14) }} FOR ANY RETAIL STORE</span>
         <h1>Open your<br><span>store here.</span></h1>
         <p>Point of sale, stock, purchases, expenses and analytics for your shop, free to start.</p>
         <ul class="auth-benefits">
@@ -21,7 +20,12 @@
     <section class="auth-panel-wrap">
       <div class="auth-card auth-card-wide">
         <div class="auth-mobile-brand"><span class="auth-brand-mark">{{ render_icon('chart', 19) }}</span><span>ShopScope</span></div>
-        <div class="auth-wordmark"><span class="auth-kicker">REGISTER YOUR STORE</span><h2 class="font-display">Tell us about your shop.</h2><p>Takes about a minute. You will get a store code to sign in with.</p></div>
+        <div class="auth-wordmark"><h2 class="font-display">Tell us about your shop.</h2><p>Takes about a minute. You will get a store code to sign in with.</p></div>
+        {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+        <div class="auth-notices">{% for category, message in messages %}
+          <div class="auth-notice auth-notice-{{ 'error' if category == 'error' else 'success' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ render_icon('alert-triangle' if category == 'error' else 'check', 16) }}<p>{{ message }}{% if category == 'error' %} <span>Fix it below, then enter both passwords again and resubmit.</span>{% endif %}</p></div>
+        {% endfor %}</div>
+        {% endif %}{% endwith %}
         <form class="auth-form" method="post" action="{{ url_for('web.signup') }}" id="signup-form">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="auth-honeypot" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
@@ -29,7 +33,7 @@
           <div class="auth-form-section">
             <h3>Your store</h3>
             <div class="auth-grid">
-              <div class="field field-wide"><label for="store_name">Store name</label><input class="input" id="store_name" name="store_name" maxlength="120" value="{{ form.get('store_name', '') }}" placeholder="e.g. Al-Madina General Store" required></div>
+              <div class="field field-wide"><label for="store_name">Store name</label><input class="input" id="store_name" name="store_name" maxlength="120" value="{{ form.get('store_name', '') }}" placeholder="e.g. Al-Madina General Store" required{{ ' autofocus' if not form }}></div>
               <div class="field field-wide"><label for="business_type">What do you sell?</label>
                 <select class="select-native" id="business_type" name="business_type" required>
                   <option value="" disabled {{ 'selected' if not form.get('business_type') }}>Choose a store type</option>
@@ -63,8 +67,8 @@
             <h3>Owner account</h3>
             <div class="auth-grid">
               <div class="field field-wide"><label for="full_name">Your full name</label><input class="input" id="full_name" name="full_name" maxlength="100" value="{{ form.get('full_name', '') }}" autocomplete="name" required></div>
-              <div class="field field-wide"><label for="username">Username</label><input class="input" id="username" name="username" maxlength="50" value="{{ form.get('username', '') }}" autocomplete="username" pattern="\S+" title="No spaces" required><p class="auth-hint">Only needs to be unique inside your store.</p></div>
-              <div class="field"><label for="password">Password</label><input class="input" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
+              <div class="field field-wide"><label for="username">Username</label><input class="input" id="username" name="username" maxlength="50" value="{{ form.get('username', '') }}" autocomplete="username" pattern="\S+" title="Usernames cannot contain spaces." aria-describedby="username-hint" autocapitalize="none" spellcheck="false" required><p class="auth-hint" id="username-hint">Only needs to be unique inside your store. No spaces.</p></div>
+              <div class="field"><label for="password">Password</label><input class="input" id="password" name="password" type="password" minlength="8" autocomplete="new-password" aria-describedby="password-hint" required><p class="auth-hint" id="password-hint">At least 8 characters.</p></div>
               <div class="field"><label for="password_confirm">Confirm password</label><input class="input" id="password_confirm" name="password_confirm" type="password" minlength="8" autocomplete="new-password" required></div>
             </div>
           </div>
@@ -99,7 +103,7 @@
   form.addEventListener('submit', function (event) {
     var confirm = document.getElementById('password_confirm');
     if (confirm.value !== document.getElementById('password').value) {
-      event.preventDefault(); confirm.setCustomValidity('The passwords do not match.'); confirm.reportValidity();
+      event.preventDefault(); confirm.setCustomValidity('The passwords do not match. Type the same password in both boxes.'); confirm.reportValidity();
     }
   });
   document.getElementById('password_confirm').addEventListener('input', function () { this.setCustomValidity(''); });

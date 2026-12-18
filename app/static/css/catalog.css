@@ -10,7 +10,8 @@
   flex-shrink: 0; display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, var(--surface-2)), color-mix(in srgb, var(--accent2) 18%, var(--surface-2)));
 }
-.thumb-monogram span { font-family: var(--font-display); font-weight: 800; color: color-mix(in srgb, var(--accent) 65%, white); opacity: 0.7; }
+/* Text mixes the accent toward the page text colour so the initial reads at >= 4.5:1 in light and dark. */
+.thumb-monogram span { font-family: var(--font-display); font-weight: 800; line-height: 1; color: color-mix(in srgb, var(--accent) 55%, var(--text-primary)); }
 
 /* ---------- stock gauge ---------- */
 .stock-gauge { display: flex; align-items: center; gap: 8px; }
@@ -28,27 +29,15 @@
   color: var(--warning); position: relative;
   background: linear-gradient(145deg, color-mix(in srgb, var(--warning) 20%, transparent), transparent);
 }
-.low-stock-icon-wrap::after {
-  content: ""; position: absolute; inset: -6px; border-radius: 14px; z-index: -1; filter: blur(5px);
-  background: radial-gradient(circle, color-mix(in srgb, var(--warning) 45%, transparent), transparent 70%);
-  animation: iconPulse 2.4s ease-in-out infinite;
-}
 .low-stock-chip {
   display: inline-block; font-size: 12px; padding: 4px 10px; border-radius: 100px; margin: 2px 4px 2px 0;
   background: color-mix(in srgb, var(--warning) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
-  opacity: 0; animation: chipIn 0.3s ease forwards;
+  color: var(--text-primary); text-decoration: none; transition: background-color 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
 }
+.low-stock-chip:hover { background: color-mix(in srgb, var(--warning) 24%, transparent); border-color: color-mix(in srgb, var(--warning) 55%, transparent); }
 .low-stock-chip b { font-weight: 700; }
-@keyframes chipIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-/* ---------- table row slide-in from left (list pages) ---------- */
-.t-row-in-left { opacity: 0; animation: rowInLeft 0.4s cubic-bezier(.16,.68,.43,.99) forwards; }
-@keyframes rowInLeft { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
-
-/* ---------- skeleton row (loading state for tables) ---------- */
-.skeleton-row { height: 44px; border-radius: 8px; background: linear-gradient(100deg, var(--surface-1) 30%, var(--surface-2) 50%, var(--surface-1) 70%); background-size: 200% 100%; animation: skeletonShift 1.3s ease-in-out infinite; }
+/* ---------- keyframes other stylesheets reuse ---------- */
 @keyframes skeletonShift { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
-/* ---------- staggered modal form fields ---------- */
-.form-field-in { opacity: 0; animation: fieldIn 0.35s cubic-bezier(.16,.68,.43,.99) forwards; }
 @keyframes fieldIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }

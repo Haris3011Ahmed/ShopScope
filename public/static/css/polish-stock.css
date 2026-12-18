@@ -1,0 +1,103 @@
+/* Page polish for the stock pages (owned by that pass; shared rules live in tokens/components/retail).
+   Every rule is scoped to .ps-stock, the main_class of catalog, product, stock, purchases and supplier pages. */
+
+/* ---------- form controls: full width inside form grids, numbers right-aligned ---------- */
+.ps-stock :is(.grid-2, .grid-3) > div > :is(.input, .select-native),
+.ps-stock .input-with-icon .input { width: 100%; }
+.ps-stock textarea.input { font: inherit; }
+.ps-stock .num-input { width: 100%; text-align: right; }
+
+/* ---------- catalog toolbar: one control height, aligned on a line ---------- */
+.ps-stock .toolbar { align-items: center; }
+.ps-stock .toolbar .search-wrap { flex: 0 1 280px; }
+.ps-stock .toolbar .search-input { height: 40px !important; max-width: none; }
+.ps-stock .toolbar .filter-check { min-height: 40px; }
+
+/* ---------- low-stock banner ---------- */
+.ps-stock .low-stock-body { flex: 1; min-width: 0; }
+.ps-stock .low-stock-banner .low-stock-chip { color: var(--text-primary); text-decoration: none; }
+.ps-stock .low-stock-banner .low-stock-chip:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- catalog table ---------- */
+.ps-stock .col-stock { min-width: 150px; }
+.ps-stock .sell-cell { font-weight: 600; color: color-mix(in srgb, var(--accent) 72%, var(--text-primary)); }
+.ps-stock .row-actions { justify-content: flex-end; align-items: center; gap: 4px; }
+.ps-stock .row-actions form { display: contents; }
+.ps-stock .row-actions .btn-ghost:not(.btn-danger-text) { color: var(--text-primary); }
+.ps-stock .row-actions .btn-ghost:not(.btn-danger-text):hover { background: var(--surface-2); }
+
+/* Category badges: hue from the category, text mixed toward the page text so it passes 4.5:1 in both themes. */
+.ps-stock .category-badge[class*="cat-tone-"] {
+  color: color-mix(in srgb, var(--cat) 50%, var(--text-primary));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cat) 15%, transparent), color-mix(in srgb, var(--cat2) 15%, transparent));
+  border-color: color-mix(in srgb, var(--cat) 33%, transparent);
+}
+.ps-stock .cat-tone-e0923e { --cat: #e0923e; --cat2: #c2603a; }
+.ps-stock .cat-tone-3f8f5c { --cat: #3f8f5c; --cat2: #2f6b46; }
+.ps-stock .cat-tone-7c5cff { --cat: #7c5cff; --cat2: #c2437a; }
+.ps-stock .cat-tone-3b82f6 { --cat: #3b82f6; --cat2: #06b6d4; }
+.ps-stock .cat-tone-d4a853 { --cat: #d4a853; --cat2: #b8863a; }
+.ps-stock .cat-tone-e05c7a { --cat: #e05c7a; --cat2: #a33e5c; }
+
+/* ---------- product thumbnails (partials/thumb.html) ---------- */
+.ps-stock .thumb { flex-shrink: 0; object-fit: cover; }
+.ps-stock .thumb-34 { width: 34px; height: 34px; border-radius: 9px; }
+.ps-stock .thumb-34 span { font-size: 14px; }
+.ps-stock .thumb-72,
+.ps-stock .product-head .thumb-72 { width: 72px; height: 72px; border-radius: 14px; }
+.ps-stock .thumb-72 span { font-size: 30px; }
+
+/* ---------- product page ---------- */
+/* Six KPI cards sit as a 3 x 2 block instead of five plus a lone sixth. */
+.ps-stock .product-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ps-stock .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; }
+.ps-stock .facts dd { margin-top: 2px; }
+.ps-stock .photo-actions { gap: 10px; }
+
+/* ---------- stock control ---------- */
+.ps-stock .stock-status-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.ps-stock .stock-status-grid .kpi-label { white-space: nowrap; }
+.ps-stock .adjust-row { align-items: start; }
+.ps-stock .adjust-row .choice-row { row-gap: 0; }
+.ps-stock .adjust-row .choice-row label { min-height: 40px; }
+.ps-stock .purchase-history-heading .header-actions { align-items: center; }
+.ps-stock .purchase-history-heading .segmented { margin-bottom: 0; }
+
+/* ---------- stock count ---------- */
+.ps-stock .count-toolbar .search-wrap { flex: 0 1 260px; }
+.ps-stock .col-count { width: 140px; }
+.ps-stock .count-table .count-input { width: 100%; text-align: right; }
+.ps-stock .sticky-actions .count-note { flex: 1 1 260px; max-width: 420px; }
+.ps-stock .count-summary { font-size: 14px; }
+
+/* ---------- purchases and purchase orders ---------- */
+.ps-stock .open-orders-panel { margin-bottom: 24px; }
+.ps-stock .po-note { margin-bottom: 16px; }
+.ps-stock .col-arriving { width: 130px; }
+.ps-stock .col-invoice { width: 150px; }
+.ps-stock .col-qty { width: 120px; }
+.ps-stock .col-cost { width: 160px; }
+.ps-stock .col-total { width: 140px; }
+.ps-stock .col-remove { width: 44px; }
+.ps-stock .po-lines .select-native { width: 100%; }
+.ps-stock .po-lines .num-input { max-width: none; }
+.ps-stock .po-lines-foot { margin-top: 12px; }
+.ps-stock .form-actions-hint { font-size: 13px; }
+
+/* ---------- suppliers ---------- */
+.ps-stock .supplier-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ps-stock .supplier-archive { margin-top: 12px; }
+
+/* ---------- narrower screens ---------- */
+@media (max-width: 1180px) {
+  .ps-stock .stock-status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ps-stock .supplier-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ps-stock .product-kpis, .ps-stock .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .ps-stock .product-kpis, .ps-stock .facts, .ps-stock .stock-status-grid, .ps-stock .supplier-kpis { grid-template-columns: 1fr; }
+}

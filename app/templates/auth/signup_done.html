@@ -4,17 +4,41 @@
 {% block body %}
 <div class="auth-screen">
   {% include 'partials/canvas.html' %}
-  <div class="auth-layout" style="grid-template-columns:1fr;justify-items:center">
+  <div class="auth-layout auth-layout-single">
     <section class="auth-panel-wrap">
       <div class="auth-card auth-card-wide">
-        <div class="auth-wordmark"><span class="auth-kicker">{{ render_icon('sparkles', 14) }} STORE REGISTERED</span><h2 class="font-display">{{ new_store.name }} is ready.</h2><p>Write this code down. You and your staff need it every time you sign in.</p></div>
-        <div class="store-code-display"><span>YOUR STORE CODE</span><strong id="store-code">{{ new_store.code }}</strong>
-          <button class="btn btn-outline btn-sm store-code-copy" type="button" onclick="navigator.clipboard && navigator.clipboard.writeText('{{ new_store.code }}').then(function(){ this.textContent='Copied'; }.bind(this))">Copy code</button></div>
-        <p class="auth-hint" style="text-align:center">Sign in with store code <b>{{ new_store.code }}</b>, username <b>{{ new_store.username }}</b> and the password you chose.</p>
-        <form class="auth-form" method="get" action="{{ url_for('web.login') }}" style="margin-top:22px"><input type="hidden" name="store" value="{{ new_store.code }}"><button class="btn btn-lg" type="submit">Sign in now {{ render_icon('arrow-right', 17) }}</button></form>
+        <div class="auth-wordmark"><h2 class="font-display">{{ new_store.name }} is ready.</h2><p>Write this code down. You and your staff need it every time you sign in.</p></div>
+        <div class="store-code-display"><span id="store-code-label">YOUR STORE CODE</span><strong id="store-code">{{ new_store.code }}</strong>
+          <button class="btn btn-outline btn-sm store-code-copy" type="button" id="store-code-copy" data-code="{{ new_store.code }}">{{ render_icon('clipboard', 15) }} <span>Copy code</span></button>
+          <p class="store-code-status" id="store-code-status" role="status"></p></div>
+        <p class="auth-hint store-code-hint">Sign in with store code <b>{{ new_store.code }}</b>, username <b>{{ new_store.username }}</b> and the password you chose.</p>
+        <form class="auth-form store-code-signin" method="get" action="{{ url_for('web.login') }}"><input type="hidden" name="store" value="{{ new_store.code }}"><button class="btn btn-lg" type="submit">Sign in now {{ render_icon('arrow-right', 17) }}</button></form>
         <div class="auth-card-foot"><span>SHOP SCOPE</span><span>BUSINESS, IN BETTER FOCUS.</span></div>
       </div>
     </section>
   </div>
 </div>
+<script>
+(function () {
+  var button = document.getElementById('store-code-copy');
+  var status = document.getElementById('store-code-status');
+  var code = document.getElementById('store-code');
+  function selectCode() {
+    var range = document.createRange(); range.selectNodeContents(code);
+    var selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+  }
+  button.addEventListener('click', function () {
+    var label = button.querySelector('span');
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(button.dataset.code).then(function () {
+        label.textContent = 'Copied'; status.textContent = 'Store code copied to the clipboard.';
+      }, function () {
+        selectCode(); status.textContent = 'Could not copy automatically. The code is selected: press Ctrl+C to copy it.';
+      });
+    } else {
+      selectCode(); status.textContent = 'Could not copy automatically. The code is selected: press Ctrl+C to copy it.';
+    }
+  });
+})();
+</script>
 {% endblock %}

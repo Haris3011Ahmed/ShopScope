@@ -108,9 +108,8 @@
   font-family: var(--font-display); font-weight: 800; letter-spacing: var(--display-tracking);
   line-height: 0.95;
   background: linear-gradient(100deg, var(--accent3) 0%, var(--accent) 35%, var(--accent2) 60%, var(--accent) 85%);
-  background-size: 300% auto;
+  background-size: 100% auto;
   -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: shimmer 5s linear infinite;
 }
 @keyframes shimmer { to { background-position: -300% center; } }
 .digit { display: inline-block; opacity: 0; filter: blur(6px); transform: translateY(16px); animation: digitIn 0.55s cubic-bezier(.16,.68,.43,.99) forwards; }

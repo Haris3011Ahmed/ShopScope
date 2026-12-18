@@ -1,20 +1,20 @@
 {% extends "layouts/app.html" %}
 {% from "partials/icons.html" import render_icon %}
 {% block title %}Returns · ShopScope{% endblock %}
+{% block main_class %}sell-page returns-page{% endblock %}
 {% block content %}
 <div class="dash-hero">
   <div class="ghost-text">RETURNS</div>
   <div class="dash-hero-text">
-    <div class="hero-eyebrow"><span class="bar"></span> Service</div>
-    <h1 class="hero-number" style="font-size:clamp(36px,4.6vw,60px);margin:10px 0 8px">Customer Returns</h1>
-    <p class="muted soft-in" style="font-size:13px">Look up the receipt, choose what comes back, and refund what the customer paid for it.</p>
+    <h1 class="hero-number returns-title">Customer Returns</h1>
+    <p class="muted soft-in returns-sub">Look up the receipt, choose what comes back, and refund what the customer paid for it.</p>
   </div>
   <div class="dash-illustration"><img src="{{ url_for('static', filename='images/returns-illustration.svg') }}" width="200" height="200" alt=""></div>
 </div>
 <div class="dash-panels">
   <div class="stack">
     <form method="get" action="{{ url_for('returns.index') }}" class="lookup-row">
-      <input class="input tabular" type="text" inputmode="numeric" name="sale_id" placeholder="Receipt number, e.g. 1042" value="{{ sale_id }}" required aria-label="Receipt number" autofocus>
+      <div class="field"><label class="field-label" for="lookup-sale-id">Receipt number</label><input class="input tabular" type="text" inputmode="numeric" id="lookup-sale-id" name="sale_id" placeholder="e.g. 1042" value="{{ sale_id }}" required autofocus></div>
       <button class="btn btn-primary" type="submit">{{ render_icon('search', 15) }} Look up</button>
       <a class="btn btn-ghost" href="{{ url_for('sales.history') }}">Find in sales history</a>
     </form>
@@ -22,21 +22,21 @@
     {% if sale %}
     <section class="panel">
       <h2>Receipt #{{ sale.id }}</h2>
-      <p class="muted" style="font-size:12px;margin:-8px 0 12px">{{ (sale.created_at|local).strftime('%d %b %Y · %I:%M %p') if sale.created_at else '' }} · {{ sale.cashier_name }} · paid by {{ sale.payment_label|lower }}{% if sale.customer_name %} · {{ sale.customer_name }}{% endif %}</p>
+      <p class="muted receipt-meta-line">{{ (sale.created_at|local).strftime('%d %b %Y · %I:%M %p') if sale.created_at else '' }} · {{ sale.cashier_name }} · paid by {{ sale.payment_label|lower }}{% if sale.customer_name %} · {{ sale.customer_name }}{% endif %}</p>
       <form method="post" action="{{ url_for('returns.index') }}" class="stack" id="return-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="return"><input type="hidden" name="sale_id" value="{{ sale.id }}">
-        <div class="table-wrap"><table class="t"><thead><tr><th>Item</th><th style="text-align:right">Bought</th><th style="text-align:right">Returned</th><th style="text-align:right">Refund each</th><th style="width:96px">Return now</th></tr></thead><tbody>
-        {% for item in sale['items'] %}<tr><td>{{ item.product_name }}</td><td class="tabular" style="text-align:right">{{ item.quantity }}</td><td class="tabular" style="text-align:right">{{ item.returned_quantity }}</td><td class="tabular" style="text-align:right">{{ '{:,.2f}'.format(item.unit_refund) }}</td><td><input class="input tabular return-qty" type="number" name="qty_{{ item.product_id }}" min="0" max="{{ item.returnable_quantity }}" value="0" data-each="{{ item.unit_refund }}" aria-label="Return quantity for {{ item.product_name }}" {% if item.returnable_quantity == 0 %}disabled{% endif %}></td></tr>{% endfor %}
+        <div class="table-wrap"><table class="t"><thead><tr><th>Item</th><th class="num">Bought</th><th class="num">Returned</th><th class="num">Refund each</th><th class="col-return">Return now</th></tr></thead><tbody>
+        {% for item in sale['items'] %}<tr><td>{{ item.product_name }}</td><td class="num">{{ item.quantity }}</td><td class="num">{{ item.returned_quantity }}</td><td class="num">{{ '{:,.2f}'.format(item.unit_refund) }}</td><td><input class="input tabular return-qty" type="number" name="qty_{{ item.product_id }}" min="0" max="{{ item.returnable_quantity }}" value="0" data-each="{{ item.unit_refund }}" aria-label="Return quantity for {{ item.product_name }}" {% if item.returnable_quantity == 0 %}disabled{% endif %}></td></tr>{% endfor %}
         </tbody></table></div>
-        <div class="grid-2"><div><label class="field-label" for="refund_method">Refund by</label><select class="select-native" id="refund_method" name="refund_method">{% for key, label in payment_methods.items() %}<option value="{{ key }}" {{ 'selected' if key == sale.payment_method }}>{{ label }}</option>{% endfor %}</select></div><div><label class="field-label">Refund (about)</label><div class="refund-total tabular" id="refund-total" aria-live="polite">{{ currency }} 0.00</div></div></div>
-        <textarea class="input" name="reason" rows="2" maxlength="500" placeholder="Reason (optional), e.g. damaged, wrong size" aria-label="Reason"></textarea>
+        <div class="grid-2"><div><label class="field-label" for="refund_method">Refund by</label><select class="select-native" id="refund_method" name="refund_method">{% for key, label in payment_methods.items() %}<option value="{{ key }}" {{ 'selected' if key == sale.payment_method }}>{{ label }}</option>{% endfor %}</select></div><div><span class="field-label">Refund (about)</span><div class="refund-total tabular" id="refund-total" aria-live="polite">{{ currency }} 0.00</div></div></div>
+        <div><label class="field-label" for="return-reason">Reason (optional)</label><textarea class="input" id="return-reason" name="reason" rows="2" maxlength="500" placeholder="e.g. damaged, wrong size"></textarea></div>
         <button class="btn btn-primary" type="submit" {% if sale['items']|sum(attribute='returnable_quantity') == 0 %}disabled{% endif %}>Process return</button>
         {% if sale['items']|sum(attribute='returnable_quantity') == 0 %}<p class="muted">Everything on this receipt has already been returned.</p>{% endif %}
       </form>
     </section>
     {% endif %}
   </div>
-  <section class="panel"><h2>Recent returns</h2>{% if recent %}<div class="table-wrap"><table class="t"><thead><tr><th>Receipt</th><th>When</th><th style="text-align:right">Refund</th><th>Reason</th></tr></thead><tbody>{% for r in recent %}<tr><td><a href="{{ url_for('sales.receipt', sale_id=r.sale_id) }}">#{{ r.sale_id }}</a></td><td class="muted">{{ (r.created_at|local).strftime('%d %b, %H:%M') }}</td><td class="tabular" style="text-align:right">{{ currency }} {{ '{:,.2f}'.format(r.refund_amount) }}</td><td class="muted">{{ r.reason or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No returns yet.</p>{% endif %}</section>
+  <section class="panel"><h2>Recent returns</h2>{% if recent %}<div class="table-wrap"><table class="t"><thead><tr><th>Receipt</th><th>When</th><th class="num">Refund</th><th>Reason</th></tr></thead><tbody>{% for r in recent %}<tr><td><a href="{{ url_for('sales.receipt', sale_id=r.sale_id) }}">#{{ r.sale_id }}</a></td><td class="muted">{{ (r.created_at|local).strftime('%d %b, %H:%M') }}</td><td class="num">{{ currency }} {{ '{:,.2f}'.format(r.refund_amount) }}</td><td class="muted">{{ r.reason or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No returns yet.</p>{% endif %}</section>
 </div>
 {% endblock %}
 {% block scripts %}
