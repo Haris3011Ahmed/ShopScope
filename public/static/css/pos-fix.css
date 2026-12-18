@@ -30,10 +30,10 @@
 /* ================= POS illustration motion ================= */
 .cart-handle { opacity: 0; stroke-dasharray: 46; stroke-dashoffset: 46; animation: handleDraw 0.5s ease 0.15s forwards; }
 @keyframes handleDraw { to { opacity: 1; stroke-dashoffset: 0; } }
-.cart-body { opacity: 0; transform-origin: bottom; animation: crateDrop 0.55s cubic-bezier(.34,1.56,.64,1) 0.3s forwards; }
-.cart-wheel { opacity: 0; transform-origin: center; animation: orgNodeIn 0.4s cubic-bezier(.34,1.56,.64,1) forwards; }
+.cart-body { opacity: 0; transform-origin: bottom; animation: crateDrop 0.55s cubic-bezier(.16,1,.3,1) 0.3s forwards; }
+.cart-wheel { opacity: 0; transform-origin: center; animation: orgNodeIn 0.4s cubic-bezier(.16,1,.3,1) forwards; }
 .cart-wheel-a { animation-delay: 0.6s; } .cart-wheel-b { animation-delay: 0.7s; }
-.item-chip { opacity: 0; transform-origin: center; animation: orgNodeIn 0.35s cubic-bezier(.34,1.56,.64,1) forwards; }
+.item-chip { opacity: 0; transform-origin: center; animation: orgNodeIn 0.35s cubic-bezier(.16,1,.3,1) forwards; }
 .item-chip-1 { animation-delay: 0.85s; } .item-chip-2 { animation-delay: 0.95s; } .item-chip-3 { animation-delay: 1.05s; }
 .scan-beam { opacity: 0; animation: scanFadeIn 0.3s ease 1.15s forwards, scanSweep 2.6s ease-in-out 1.45s infinite; }
 @keyframes scanFadeIn { to { opacity: 0.7; } }
@@ -72,7 +72,7 @@
 .undo-arrow { opacity: 0; stroke-dasharray: 220; stroke-dashoffset: 220; animation: undoDraw 0.7s cubic-bezier(.16,.68,.43,.99) 0.15s forwards; }
 @keyframes undoDraw { to { opacity: 1; stroke-dashoffset: 0; } }
 .undo-arrowhead { opacity: 0; animation: fadeInSimple 0.3s ease 0.8s forwards; }
-.return-box { opacity: 0; transform-origin: center; animation: crateDrop 0.5s cubic-bezier(.34,1.56,.64,1) 0.35s forwards; }
+.return-box { opacity: 0; transform-origin: center; animation: crateDrop 0.5s cubic-bezier(.16,1,.3,1) 0.35s forwards; }
 .return-box-strap { opacity: 0; animation: strapIn 0.3s ease 0.65s forwards; }
 
 

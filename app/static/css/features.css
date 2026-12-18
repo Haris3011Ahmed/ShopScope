@@ -24,7 +24,7 @@
 .page-header-icon::after {
   content: ""; position: absolute; inset: -8px; z-index: -1; border-radius: 18px; filter: blur(6px);
   background: radial-gradient(circle, var(--accent-soft-strong), transparent 70%);
-  animation: iconPulse 2.8s ease-in-out infinite;
+  opacity: 0.55;
 }
 @keyframes iconPulse { 0%,100% { opacity: 0.45; } 50% { opacity: 0.8; } }
 .page-header-hero.compact .page-header-icon { width: 40px; height: 40px; border-radius: 10px; }
@@ -33,8 +33,7 @@
   font-family: var(--font-display); font-weight: 800; letter-spacing: var(--display-tracking);
   font-size: clamp(26px, 3vw, 36px); line-height: 1.05; margin-top: 4px;
   background: linear-gradient(100deg, var(--accent3) 0%, var(--accent) 35%, var(--accent2) 60%, var(--accent) 85%);
-  background-size: 300% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: shimmer 6s linear infinite;
+  background-size: 100% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 @keyframes shimmer { to { background-position: -300% center; } }
 .page-header-title.compact { font-size: clamp(20px, 2.4vw, 26px); }
@@ -95,10 +94,10 @@
   content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1px;
   background: conic-gradient(from var(--search-angle, 0deg), transparent 0 72%, var(--accent3) 78%, var(--accent) 85%, var(--accent2) 90%, transparent 96%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.75;
-  animation: searchBorderOrbit 5s linear infinite;
+  -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0;
+  transition: opacity 0.2s ease;
 }
-.search-wrap:focus-within::before { opacity: 1; animation-duration: 2.8s; }
+.search-wrap:focus-within::before { opacity: 1; }
 @property --search-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
 @keyframes searchBorderOrbit { to { --search-angle: 360deg; } }
 .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; z-index: 1; }
@@ -170,20 +169,16 @@
 
 .cart-footer { border-top: 1px solid var(--hairline); margin-top: 14px; padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
 .cart-total-row { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 18px; }
-.cart-total-value {
-  font-family: var(--font-display); font-weight: 700; font-size: 20px;
-  background: linear-gradient(100deg, var(--accent3), var(--accent), var(--accent2));
-  background-size: 300% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: shimmer 6s linear infinite;
-}
+.cart-total-value { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: var(--accent); }
 
 /* glowing CTA when cart has items */
 .btn-glow { position: relative; }
 .btn-glow::after {
   content: ""; position: absolute; inset: -3px; z-index: -1; border-radius: 11px; filter: blur(8px);
   background: linear-gradient(135deg, var(--accent3), var(--accent), var(--accent2));
-  opacity: 0.4; animation: ctaPulse 2.2s ease-in-out infinite;
+  opacity: 0; transition: opacity 0.2s ease;
 }
+.btn-glow:hover:not(:disabled)::after { opacity: 0.35; }
 @keyframes ctaPulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.6; } }
 
 /* ---------- receipt ---------- */
