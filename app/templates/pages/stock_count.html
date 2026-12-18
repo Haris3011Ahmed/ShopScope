@@ -1,12 +1,13 @@
 {% extends "layouts/app.html" %}
 {% from "partials/icons.html" import render_icon %}
 {% block title %}Stock count · ShopScope{% endblock %}
+{% block main_class %}ps-stock{% endblock %}
 {% block content %}
-<div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> INVENTORY</span><h1 class="page-header-title">Stock count</h1><p class="page-header-sub">Count what is on the shelf and type it in. Leave a row empty to skip it. Differences are saved as stock count adjustments.</p></div><a class="btn btn-outline" href="{{ url_for('stock.index') }}">Back to stock control</a></div>
-<form class="toolbar" method="get"><select class="select-native" name="category_id" aria-label="Count one category" onchange="this.form.submit()"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if category_id == c.id }}>{{ c.name }}</option>{% endfor %}</select><div class="search-wrap" style="max-width:260px"><span class="search-icon">{{ render_icon('search', 15) }}</span><input class="input search-input" type="search" id="count-filter" placeholder="Find on this list" aria-label="Find a product on this list"></div></form>
+<div class="page-header"><div><h1 class="page-header-title">Stock count</h1><p class="page-header-sub">Count what is on the shelf and type it in. Leave a row empty to skip it. Differences are saved as stock count adjustments.</p></div><a class="btn btn-outline" href="{{ url_for('stock.index') }}">Back to stock control</a></div>
+<form class="toolbar count-toolbar" method="get"><select class="select-native" name="category_id" aria-label="Count one category" onchange="this.form.submit()"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if category_id == c.id }}>{{ c.name }}</option>{% endfor %}</select><div class="search-wrap"><span class="search-icon">{{ render_icon('search', 15) }}</span><input class="input search-input" type="search" id="count-filter" placeholder="Find on this list" aria-label="Find a product on this list"></div></form>
 {% if products %}<form method="post" id="count-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if category_id %}<input type="hidden" name="category_id" value="{{ category_id }}">{% endif %}
-<div class="table-wrap"><table class="t count-table"><thead><tr><th>Product</th><th>SKU / barcode</th><th style="text-align:right">System says</th><th style="width:140px">Counted</th><th style="text-align:right">Difference</th></tr></thead><tbody>{% for p in products %}<tr data-name="{{ (p.name ~ ' ' ~ (p.sku or '') ~ ' ' ~ (p.barcode or ''))|lower }}"><td>{{ p.name }}</td><td class="muted small-text">{{ p.sku or '' }} {{ p.barcode or '' }}</td><td class="tabular" style="text-align:right" data-system="{{ p.stock_quantity }}">{{ p.stock_quantity }} {{ p.unit }}</td><td><input class="input tabular count-input" type="number" min="0" max="1000000" name="count_{{ p.id }}" value="{{ form.get('count_' ~ p.id, '') if form else '' }}" aria-label="Counted {{ p.name }}"></td><td class="tabular diff" style="text-align:right">—</td></tr>{% endfor %}</tbody></table></div>
-<div class="sticky-actions"><input class="input" name="note" maxlength="300" placeholder="Note for this count (optional)" aria-label="Note for this count"><span class="muted" id="count-summary">0 counted · 0 differences</span><button class="btn btn-primary" type="submit">Save count</button></div>
+<div class="table-wrap"><table class="t count-table"><thead><tr><th>Product</th><th>SKU / barcode</th><th class="num">System says</th><th class="col-count">Counted</th><th class="num">Difference</th></tr></thead><tbody>{% for p in products %}<tr data-name="{{ (p.name ~ ' ' ~ (p.sku or '') ~ ' ' ~ (p.barcode or ''))|lower }}"><td>{{ p.name }}</td><td class="muted small-text">{{ p.sku or '' }} {{ p.barcode or '' }}</td><td class="num" data-system="{{ p.stock_quantity }}">{{ p.stock_quantity }} {{ p.unit }}</td><td><input class="input tabular count-input" type="number" min="0" max="1000000" name="count_{{ p.id }}" value="{{ form.get('count_' ~ p.id, '') if form else '' }}" aria-label="Counted {{ p.name }}"></td><td class="num diff">—</td></tr>{% endfor %}</tbody></table></div>
+<div class="sticky-actions"><input class="input count-note" name="note" maxlength="300" placeholder="Note for this count (optional)" aria-label="Note for this count"><span class="muted count-summary tabular" id="count-summary" aria-live="polite">0 counted · 0 differences</span><button class="btn btn-primary" type="submit">Save count</button></div>
 </form>{% else %}<div class="empty-state"><p>No products to count in this category.</p></div>{% endif %}
 {% endblock %}
 {% block scripts %}
@@ -18,12 +19,12 @@
     document.querySelectorAll('.count-table tbody tr').forEach((row) => {
       const input = row.querySelector('.count-input'), cell = row.querySelector('.diff');
       const system = Number(row.querySelector('[data-system]').dataset.system);
-      if (input.value === '') { cell.textContent = '—'; cell.className = 'tabular diff'; return; }
+      if (input.value === '') { cell.textContent = '—'; cell.className = 'num diff'; return; }
       counted++;
       const d = Number(input.value) - system;
       if (d) diffs++;
       cell.textContent = d > 0 ? '+' + d : String(d);
-      cell.className = 'tabular diff ' + (d > 0 ? 'pos-change' : d < 0 ? 'neg-change' : 'muted');
+      cell.className = 'num diff ' + (d > 0 ? 'pos-change' : d < 0 ? 'neg-change' : 'muted');
     });
     if (summary) summary.textContent = `${counted} counted · ${diffs} difference${diffs === 1 ? '' : 's'}`;
   }

@@ -1,1 +1,49 @@
 /* Page polish for the access pages (owned by that pass; shared rules live in tokens/components/retail). */
+
+/* ---------- Sign in / register: messages sit in the card, next to the form they belong to ---------- */
+body:has(.auth-notices) > .flash-stack { display: none; }
+.auth-notices { display: grid; gap: 10px; margin: -12px 0 22px; }
+.auth-notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid; border-radius: 9px; font-size: 14px; line-height: 1.45; }
+.auth-notice svg { flex: none; margin-top: 2px; }
+.auth-notice p { margin: 0; color: var(--text-primary); }
+.auth-notice p span { display: block; margin-top: 2px; color: var(--text-muted); font-size: 13px; }
+.auth-notice-error { border-color: color-mix(in srgb, var(--danger) 45%, var(--hairline)); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.auth-notice-error svg { color: var(--danger); }
+.auth-notice-success { border-color: color-mix(in srgb, var(--success) 45%, var(--hairline)); background: color-mix(in srgb, var(--success) 8%, transparent); }
+.auth-notice-success svg { color: var(--success); }
+
+/* Placeholder reads as an example, not as a typed code. */
+.auth-code-input::placeholder { text-transform: none; letter-spacing: normal; font-weight: 400; }
+
+/* Small accent text on the light canvas: the raw accent is under 4.5:1 on white. */
+[data-mode="light"] .auth-switch a,
+[data-mode="light"] .auth-preview-foot span:last-child { color: color-mix(in srgb, var(--accent) 76%, var(--text-primary)); }
+[data-mode="light"] .auth-preview-stat:first-child small { color: color-mix(in srgb, var(--success) 80%, var(--text-primary)); }
+
+/* Signup hints under inputs */
+.auth-form .field .auth-hint { margin-top: -2px; }
+
+/* Store code page: single centred column */
+.auth-layout-single { grid-template-columns: 1fr; justify-items: center; }
+.store-code-status { min-height: 0; margin: 10px 0 0; font-size: 13px; color: var(--text-muted); }
+.store-code-status:empty { display: none; }
+.store-code-hint { text-align: center; }
+.store-code-signin { margin-top: 22px; }
+
+/* ---------- Account page ---------- */
+.account-page .account-title { font-size: 48px; line-height: 1.05; font-weight: 700; margin: 0 0 10px; }
+.account-page .account-sub { font-size: 14px; margin: 0; }
+.account-page .account-panels { align-items: start; }
+.account-page .account-panel { max-width: 520px; }
+.account-page .account-hint { margin: 7px 0 0; font-size: 12px; color: var(--text-muted); }
+.account-page .account-copy { font-size: 14px; line-height: 1.55; margin: 0 0 16px; }
+
+/* Showcase footnote sits over the canvas glow: lift it to 4.5:1. */
+.auth-showcase-foot { color: color-mix(in srgb, var(--text-muted) 65%, var(--text-primary)); }
+
+/* Signup: the short showcase column stays in view while the long form scrolls
+   (overflow: clip instead of hidden so the screen is not a scroll container for sticky). */
+@media (min-width: 981px) {
+  .auth-screen:has(.auth-layout-signup) { overflow: clip; }
+  .auth-layout-signup .auth-showcase { position: sticky; top: 24px; }
+}
