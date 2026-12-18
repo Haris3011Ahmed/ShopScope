@@ -1,0 +1,9 @@
+{% extends "layouts/app.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}Shift #{{ shift.id }} · ShopScope{% endblock %}
+{% block content %}
+<div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> {{ 'Z REPORT' if shift.closed_at else 'X REPORT' }}</span><h1 class="page-header-title">Shift #{{ shift.id }}</h1><p class="page-header-sub">Opened {{ (shift.opened_at|local).strftime('%d %b %Y, %H:%M') }} by {{ shift.opener.full_name }}{% if shift.closed_at %} · closed {{ (shift.closed_at|local).strftime('%d %b %Y, %H:%M') }}{% endif %}{% if shift.note %} · {{ shift.note }}{% endif %}</p></div><div class="header-actions"><a class="btn btn-outline" href="{{ url_for('register.index') }}">Register</a><button class="btn btn-primary" type="button" onclick="window.print()">{{ render_icon('printer', 15) }} Print</button></div></div>
+<div class="dash-panels"><section class="panel printable">{% include 'partials/shift_totals.html' %}</section>
+<section class="panel"><h2>Sales by hour</h2><div class="chart" data-empty="No sales in this shift." data-chart='{{ {"type":"bar","labels":report.hours|map(attribute="hour")|map("string")|list,"series":[{"name":"Sales","values":report.hours|map(attribute="amount")|list}],"money":true,"x_name":"Hour","label":"Sales by hour"}|tojson|forceescape }}'></div>
+{% if report.movements %}<h3 class="report-heading">Cash paid in and out</h3><ul class="plain-list">{% for m in report.movements %}<li><span>{{ (m.created_at|local).strftime('%H:%M') }} · {{ m.reason }}</span><b class="tabular">{{ '+' if m.kind == 'in' else '−' }}{{ '{:,.2f}'.format(m.amount) }}</b></li>{% endfor %}</ul>{% endif %}</section></div>
+{% endblock %}

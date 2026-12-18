@@ -1,8 +1,68 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
+{% from "partials/icons.html" import render_icon %}
 {% block title %}{{ 'Edit product' if product else 'Add product' }} · ShopScope{% endblock %}
-{% block body %}
-<div class="app-shell">{% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}<div class="main-col">{% include 'partials/topbar.html' %}<main class="content page-curtain-wrap">
-  <div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> INVENTORY</span><h1 class="page-header-title">{{ 'Edit product' if product else 'Add product' }}</h1><p class="page-header-sub">{{ 'Update product details. Stock changes are recorded through Purchases.' if product else 'Add a product to your store catalog.' }}</p></div><a class="btn btn-outline" href="{{ url_for('inventory.index') }}">Back to catalog</a></div>
-  <section class="panel product-form-panel"><form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="form-field-in"><label class="field-label" for="name">Product name</label><input class="input" id="name" name="name" maxlength="200" value="{{ product.name if product else '' }}" required></div><div class="form-field-in"><label class="field-label" for="category_id">Category</label><select class="select-native" id="category_id" name="category_id" required><option value="">Select category</option>{% for c in categories %}<option value="{{ c.id }}" {% if product and product.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div><div class="grid-2 form-field-in"><div><label class="field-label" for="cost_price">Cost price</label><input class="input" type="number" min="0" max="100000000" step=".01" id="cost_price" name="cost_price" value="{{ product.cost_price if product else '0.00' }}" required></div><div><label class="field-label" for="sell_price">Sell price</label><input class="input" type="number" min="0" max="100000000" step=".01" id="sell_price" name="sell_price" value="{{ product.sell_price if product else '' }}" required></div></div>{% if product %}<div class="grid-2 form-field-in"><div><label class="field-label">Current stock</label><input class="input" value="{{ product.stock_quantity }}" disabled></div><div><label class="field-label" for="min_threshold">Low-stock threshold</label><input class="input" type="number" min="0" max="1000000" id="min_threshold" name="min_threshold" value="{{ product.min_threshold }}" required></div></div>{% else %}<div class="grid-2 form-field-in"><div><label class="field-label" for="stock_quantity">Starting stock</label><input class="input" type="number" min="0" max="1000000" id="stock_quantity" name="stock_quantity" value="0"></div><div><label class="field-label" for="min_threshold">Low-stock threshold</label><input class="input" type="number" min="0" max="1000000" id="min_threshold" name="min_threshold" value="5" required></div></div>{% endif %}<button class="btn btn-primary btn-glow" type="submit">{{ 'Save changes' if product else 'Add product' }}</button></form></section>
-</main></div></div>
+{% macro val(field, fallback='') -%}{{ form.get(field) if form is not none else fallback }}{%- endmacro %}
+{% block content %}
+<div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> INVENTORY</span><h1 class="page-header-title">{{ 'Edit ' ~ product.name if product else 'Add product' }}</h1><p class="page-header-sub">{{ 'Update details and the photo. Stock changes go through Purchases or Stock control, so every change is recorded.' if product else 'Add a product to your catalog. Fields marked * are required.' }}</p></div><a class="btn btn-outline" href="{{ url_for('inventory.detail', product_id=product.id) if product else url_for('inventory.index') }}">{{ 'Back to product' if product else 'Back to catalog' }}</a></div>
+<form method="post" enctype="multipart/form-data" class="product-form-layout">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="panel"><h2>Details</h2><div class="stack">
+    <div><label class="field-label" for="name">Product name *</label><input class="input" id="name" name="name" maxlength="200" value="{{ val('name', product.name if product else '') }}" required autofocus></div>
+    <div class="grid-2"><div><label class="field-label" for="category_id">Category *</label>{% set chosen = val('category_id', product.category_id if product else '')|string %}<select class="select-native" id="category_id" name="category_id" required><option value="">Select category</option>{% for c in categories %}<option value="{{ c.id }}" {% if chosen == c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>{% if not categories %}<p class="field-hint">No categories yet. <a href="{{ url_for('inventory.index') }}#categories">Create one in the catalog</a> first.</p>{% endif %}</div>
+      <div><label class="field-label" for="supplier_id">Supplier</label>{% set sup = val('supplier_id', product.supplier_id if product and product.supplier_id else '')|string %}<select class="select-native" id="supplier_id" name="supplier_id"><option value="">No regular supplier</option>{% for s in suppliers %}<option value="{{ s.id }}" {% if sup == s.id|string %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div></div>
+    <div class="grid-2"><div><label class="field-label" for="sku">SKU</label><input class="input tabular" id="sku" name="sku" maxlength="64" value="{{ val('sku', product.sku or '' if product else '') }}" placeholder="Your own code, e.g. TEA-100" autocomplete="off"></div>
+      <div><label class="field-label" for="barcode">Barcode</label><div class="input-with-icon"><span>{{ render_icon('barcode', 16) }}</span><input class="input tabular" id="barcode" name="barcode" maxlength="64" value="{{ val('barcode', product.barcode or '' if product else '') }}" placeholder="Scan or type" autocomplete="off"></div><p class="field-hint">Scanning this at the till adds the product to the sale.</p></div></div>
+  </div></section>
+  <section class="panel"><h2>Price and stock</h2><div class="stack">
+    <div class="grid-2"><div><label class="field-label" for="cost_price">Cost price ({{ currency }}) *</label><input class="input tabular" type="number" min="0" max="100000000" step=".01" id="cost_price" name="cost_price" value="{{ val('cost_price', '%.2f'|format(product.cost_price) if product else '0.00') }}" required>{% if product %}<p class="field-hint">Weighted average of what you paid. Receiving stock updates it.</p>{% endif %}</div>
+      <div><label class="field-label" for="sell_price">Sell price ({{ currency }}) *</label><input class="input tabular" type="number" min="0" max="100000000" step=".01" id="sell_price" name="sell_price" value="{{ val('sell_price', '%.2f'|format(product.sell_price) if product else '') }}" required><p class="field-hint" id="margin-hint" aria-live="polite"></p></div></div>
+    <div class="grid-2"><div><label class="field-label" for="tax_rate">Sales tax (%)</label><input class="input tabular" type="number" min="0" max="100" step=".01" id="tax_rate" name="tax_rate" value="{{ val('tax_rate', product.tax_rate if product else default_tax) }}"></div>
+      <div><label class="field-label" for="unit">Sold by</label>{% set unit = val('unit', product.unit if product else 'pcs') %}<select class="select-native" id="unit" name="unit">{% for u in units %}<option value="{{ u }}" {% if unit == u %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></div></div>
+    <div class="grid-2">{% if product %}<div><label class="field-label">Current stock</label><input class="input tabular" value="{{ product.stock_quantity }} {{ product.unit }}" disabled></div>{% else %}<div><label class="field-label" for="stock_quantity">Starting stock</label><input class="input tabular" type="number" min="0" max="1000000" id="stock_quantity" name="stock_quantity" value="{{ val('stock_quantity', '0') }}"></div>{% endif %}
+      <div><label class="field-label" for="min_threshold">Low-stock alert at *</label><input class="input tabular" type="number" min="0" max="1000000" id="min_threshold" name="min_threshold" value="{{ val('min_threshold', product.min_threshold if product else '5') }}" required></div></div>
+  </div></section>
+  <section class="panel"><h2>Photo</h2>
+    <div class="image-picker" id="image-picker">
+      <div class="image-preview" id="image-preview">{% if product and product.image_path %}<img src="{{ url_for('inventory.image', product_id=product.id, v=product.image_path) }}" alt="Current photo of {{ product.name }}">{% else %}<span>{{ render_icon('image', 28) }}</span>{% endif %}</div>
+      <div class="stack" style="gap:10px">
+        <label class="btn btn-outline" for="image">{{ render_icon('image', 16) }} {{ 'Replace photo' if product and product.image_path else 'Choose photo' }}</label>
+        <input class="visually-hidden" type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
+        <p class="field-hint">JPEG, PNG, WebP or GIF up to 8 MB. Shown at the till and in the catalog. You can also drop a file here.</p>
+        {% if product and product.image_path %}<label class="filter-check"><input type="checkbox" name="remove_image" value="1"> Remove the current photo</label>{% endif %}
+      </div>
+    </div>
+  </section>
+  <div class="form-actions"><button class="btn btn-primary btn-glow" type="submit">{{ 'Save changes' if product else 'Add product' }}</button>{% if not product %}<button class="btn btn-outline" type="submit" name="next" value="another">Add and start another</button>{% endif %}</div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const input = document.getElementById('image'), preview = document.getElementById('image-preview'), picker = document.getElementById('image-picker');
+  function show(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const url = URL.createObjectURL(file);
+    preview.innerHTML = '';
+    const img = document.createElement('img'); img.src = url; img.alt = 'New photo preview';
+    preview.appendChild(img);
+  }
+  input.addEventListener('change', () => show(input.files[0]));
+  ['dragenter', 'dragover'].forEach((t) => picker.addEventListener(t, (e) => { e.preventDefault(); picker.classList.add('dragging'); }));
+  ['dragleave', 'drop'].forEach((t) => picker.addEventListener(t, (e) => { e.preventDefault(); picker.classList.remove('dragging'); }));
+  picker.addEventListener('drop', (e) => {
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const transfer = new DataTransfer(); transfer.items.add(file); input.files = transfer.files; show(file);
+  });
+  const cost = document.getElementById('cost_price'), sell = document.getElementById('sell_price'), hint = document.getElementById('margin-hint');
+  function margin() {
+    const c = Number(cost.value), s = Number(sell.value);
+    if (!s || !Number.isFinite(c)) { hint.textContent = ''; return; }
+    const m = (s - c) / s * 100;
+    hint.textContent = `Margin ${m.toFixed(1)}% · profit ${(s - c).toFixed(2)} per unit` + (s < c ? ' (selling below cost)' : '');
+    hint.classList.toggle('field-hint-warn', s < c);
+  }
+  cost.addEventListener('input', margin); sell.addEventListener('input', margin); margin();
+})();
+</script>
 {% endblock %}

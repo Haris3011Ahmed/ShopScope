@@ -29,8 +29,9 @@ _bypass: ContextVar[bool] = ContextVar("shopscope_all_stores", default=False)
 
 # Tables that carry business_id, in the order data is deleted (children first).
 TENANT_TABLES = (
-    "product_metrics", "return_items", "returns", "sale_items", "sales",
-    "purchases", "expenses", "products", "categories", "users",
+    "product_metrics", "product_images", "stock_adjustments", "return_items", "returns",
+    "sale_items", "sales", "cash_movements", "shifts", "purchases", "purchase_order_items",
+    "purchase_orders", "expenses", "products", "suppliers", "customers", "categories", "users",
 )
 
 

@@ -1,5 +1,5 @@
-"""Owner operations: expenses, staff, analytics and appearance.
-Attribution: Haris (expenses/staff/analytics); Arslan (appearance/frontend).
+"""Owner operations: expenses, staff and analytics.
+Attribution: Haris (expenses/staff/analytics); Arslan (frontend).
 """
 from datetime import date
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
@@ -13,7 +13,12 @@ from app.services.user_service import (
     list_users, create_user, update_user, UsernameTakenError,
     UserNotFoundError, SelfChangeError,
 )
-from app.services.analytics_service import store_analytics
+from sqlalchemy import select
+
+from app.models import Customer
+from app.routes.helpers import csv_response, lead_time_days
+from app.services import analytics_charts
+from app.services.analytics_service import AnalyticsError, store_analytics
 from app.services.engine import EngineUnavailableError
 from app.services.store_service import store_timezone
 from app.services.stock_age_service import oldest_stock, run_costing
@@ -176,11 +181,41 @@ def analytics():
     denied = _guard()
     if denied:
         return denied
-    data = store_analytics(db.session, request.args.get("period", "30"), store_timezone())
+    period = request.args.get("period", "30")
+    if period not in dict(PERIOD_LABELS):
+        period = "30"
+    try:
+        data = store_analytics(db.session, period, store_timezone(), lead_time_days=lead_time_days())
+    except (AnalyticsError, EngineUnavailableError) as exc:
+        db.session.rollback()
+        flash(f"Analytics could not be worked out: {exc}", "error")
+        return redirect(url_for("web.index"))
+    names = dict(db.session.execute(select(Customer.id, Customer.name)).all())
     aged_stock, metrics_computed_at = oldest_stock(db.session)
-    return render_template("pages/analytics.html", **data, periods=PERIOD_LABELS,
+    return render_template("pages/analytics.html", **data, periods=PERIOD_LABELS, charts=analytics_charts.build(data, names),
         aged_stock=aged_stock, metrics_computed_at=metrics_computed_at,
         active_page="analytics", nav_items=_nav_items())
+
+
+@ops_bp.get("/analytics/products.csv")
+def analytics_export():
+    """Every product's performance for the chosen period, as a spreadsheet."""
+    denied = _guard()
+    if denied:
+        return denied
+    period = request.args.get("period", "30")
+    if period not in dict(PERIOD_LABELS):
+        period = "30"
+    data = store_analytics(db.session, period, store_timezone(), lead_time_days=lead_time_days())
+    rows = sorted(data["products"], key=lambda p: p["revenue"], reverse=True)
+    return csv_response(f"product-performance-{period}.csv",
+        ["Product", "SKU", "Category", "In stock", "Units sold", "Units returned", "Net sales", "Gross profit",
+         "Margin %", "ABC class", "Sell-through %", "Average per day", "Forecast next 30 days", "Days of cover",
+         "Reorder point", "Suggested order", "Days since last sale", "Status"],
+        ([p["name"], p["sku"] or "", p["category"], p["stock"], p["units"], p["returned"], p["revenue"],
+          p["gross_profit"], p["margin"], p["abc"], p["sell_through"], p["daily_demand"], p["forecast_30"],
+          "" if p["days_of_cover"] is None else p["days_of_cover"], p["reorder_point"], p["suggested_order"],
+          "" if p["days_since_sale"] is None else p["days_since_sale"], p["status_label"]] for p in rows))
 
 
 @ops_bp.post("/analytics/recalculate")
@@ -203,13 +238,10 @@ def analytics_recalculate():
     return redirect(url_for("operations.analytics", period=request.form.get("period", "30")))
 
 
-@ops_bp.route("/appearance", methods=["GET", "POST"])
+@ops_bp.get("/appearance")
 def appearance():
-    denied = _guard(("owner", "cashier", "stock_keeper"))
-    if denied:
-        return denied
-    # The original Zustand persistence key remains supported in the browser.
-    return render_template("pages/appearance.html", active_page="appearance", nav_items=_nav_items())
+    """The Appearance page was replaced by the light/dark switch in the top bar."""
+    return redirect(url_for("web.index"))
 
 
 def _nav_items():

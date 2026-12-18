@@ -1,21 +1,39 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
 {% from "partials/icons.html" import render_icon %}
 {% block title %}Purchases · ShopScope{% endblock %}
-{% block body %}
-<div class="app-shell">{% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}<div class="main-col">{% include 'partials/topbar.html' %}<main class="content page-curtain-wrap">
-  <div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> PROCUREMENT</span><h1 class="page-header-title">Purchases</h1><p class="page-header-sub">Receive stock and keep your product costing accurate.</p></div></div>
-  <section class="panel purchase-entry-panel"><h2>Record a purchase</h2>
-    {% if products %}
-    <form method="post" class="purchase-form stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div><label class="field-label" for="product_id">Product</label><select class="select-native" id="product_id" name="product_id" required><option value="">Choose a product</option>{% for p in products %}<option value="{{ p.id }}">{{ p.name }} · {{ p.stock_quantity }} in stock</option>{% endfor %}</select></div>
-      <div class="grid-2"><div><label class="field-label" for="quantity">Quantity received</label><input class="input" type="number" min="1" max="1000000" step="1" id="quantity" name="quantity" value="1" required></div><div><label class="field-label" for="unit_cost">Unit purchase cost</label><input class="input" type="number" min="0" max="100000000" step=".01" id="unit_cost" name="unit_cost" required></div></div>
-      <div><label class="field-label" for="supplier">Supplier (optional)</label><input class="input" id="supplier" name="supplier" maxlength="200" placeholder="Supplier name"></div>
-      <div><label class="field-label" for="note">Note (optional)</label><textarea class="input" id="note" name="note" maxlength="2000" placeholder="Invoice reference or additional details"></textarea></div>
-      <button class="btn btn-primary btn-glow" type="submit">{{ render_icon('package-plus', 16) }} Receive purchase</button>
-    </form>
-    {% else %}<p class="muted">Add an active product to your catalog before recording a purchase.</p><a class="btn btn-outline" href="{{ url_for('inventory.index') }}">Open catalog</a>{% endif %}
-  </section>
-  <div class="purchase-history-heading"><div><h2>Purchase history</h2><p class="muted">Newest receipts first.</p></div><span class="badge">{{ purchases|length }} records</span></div>
-  {% if purchases %}<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>Product</th><th>Quantity</th><th>Unit cost</th><th>Supplier</th><th>Note</th></tr></thead><tbody>{% for item in purchases %}{% set product = product_map.get(item.product_id) %}<tr class="t-row-in-left" style="animation-delay:{{ loop.index0 * 0.035 }}s"><td class="muted">{{ item.created_at.strftime('%d %b %Y, %H:%M') if item.created_at else '—' }}</td><td>{{ product.name if product else 'Archived product' }}</td><td class="tabular">{{ item.quantity }}</td><td class="tabular">{{ currency }} {{ '%.2f'|format(item.unit_cost) }}</td><td>{{ item.supplier or '—' }}</td><td class="muted">{{ item.note or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><div class="icon">{{ render_icon('package', 22) }}</div><div class="title">No purchases recorded</div><div class="desc">Your incoming stock receipts will appear here.</div></div>{% endif %}
-</main></div></div>
+{% block content %}
+<div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> PROCUREMENT</span><h1 class="page-header-title">Purchases</h1><p class="page-header-sub">Order from suppliers, receive deliveries and keep product costs accurate.</p></div><div class="header-actions"><a class="btn btn-outline" href="{{ url_for('stock.index') }}#reorder">Reorder suggestions</a><a class="btn btn-primary btn-glow" href="{{ url_for('purchases.new_order') }}">{{ render_icon('plus', 16) }} New purchase order</a></div></div>
+<section class="panel" style="margin-bottom:24px"><h2>Open purchase orders</h2>
+  {% if open_orders %}<div class="table-wrap"><table class="t"><thead><tr><th>Order</th><th>Supplier</th><th>Status</th><th style="text-align:right">Lines</th><th style="text-align:right">Received</th><th style="text-align:right">Value</th><th>Expected</th></tr></thead><tbody>{% for o in open_orders %}<tr><td><a href="{{ url_for('purchases.order_detail', order_id=o.id) }}">PO #{{ o.id }}</a></td><td>{{ o.supplier.name if o.supplier else '—' }}</td><td><span class="status-pill po-{{ o.status }}">{{ status_labels[o.status] }}</span></td><td class="tabular" style="text-align:right">{{ o.items|length }}</td><td class="tabular" style="text-align:right">{{ o.units_received }} / {{ o.units_ordered }}</td><td class="tabular" style="text-align:right">{{ currency }} {{ '{:,.2f}'.format(o.total_cost) }}</td><td class="muted">{{ o.expected_date.strftime('%d %b %Y') if o.expected_date else '—' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No open orders. Start one from <a href="{{ url_for('stock.index') }}#reorder">reorder suggestions</a> or with <a href="{{ url_for('purchases.new_order') }}">New purchase order</a>.</p>{% endif %}
+</section>
+<div class="dash-panels">
+<section class="panel purchase-entry-panel"><h2>Receive stock without an order</h2>
+  {% if products %}
+  <form method="post" class="purchase-form stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div><label class="field-label" for="product_id">Product</label><select class="select-native" id="product_id" name="product_id" required><option value="">Choose a product</option>{% for p in products %}<option value="{{ p.id }}" data-cost="{{ '%.2f'|format(p.cost_price) }}" data-supplier="{{ p.supplier_id or '' }}">{{ p.name }} · {{ p.stock_quantity }} in stock</option>{% endfor %}</select></div>
+    <div class="grid-2"><div><label class="field-label" for="quantity">Quantity received</label><input class="input tabular" type="number" min="1" max="1000000" step="1" id="quantity" name="quantity" value="1" required></div><div><label class="field-label" for="unit_cost">Unit cost ({{ currency }})</label><input class="input tabular" type="number" min="0" max="100000000" step=".01" id="unit_cost" name="unit_cost" required></div></div>
+    <div><label class="field-label" for="supplier_id">Supplier</label><select class="select-native" id="supplier_id" name="supplier_id"><option value="">Not listed / one-off</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+    <div><label class="field-label" for="supplier">Or type a supplier name</label><input class="input" id="supplier" name="supplier" maxlength="200" placeholder="Only if not in the list above"></div>
+    <div><label class="field-label" for="note">Note (optional)</label><textarea class="input" id="note" name="note" maxlength="2000" rows="2" placeholder="Invoice number or other details"></textarea></div>
+    <button class="btn btn-primary btn-glow" type="submit">{{ render_icon('package-plus', 16) }} Receive stock</button>
+  </form>
+  {% else %}<p class="muted">Add an active product to your catalog before recording a purchase.</p><a class="btn btn-outline" href="{{ url_for('inventory.index') }}">Open catalog</a>{% endif %}
+</section>
+<section class="panel"><h2>Recent orders</h2>{% if closed_orders %}<div class="table-wrap"><table class="t"><thead><tr><th>Order</th><th>Supplier</th><th>Status</th><th style="text-align:right">Value</th></tr></thead><tbody>{% for o in closed_orders %}<tr><td><a href="{{ url_for('purchases.order_detail', order_id=o.id) }}">PO #{{ o.id }}</a></td><td>{{ o.supplier.name if o.supplier else '—' }}</td><td><span class="status-pill po-{{ o.status }}">{{ status_labels[o.status] }}</span></td><td class="tabular" style="text-align:right">{{ currency }} {{ '{:,.2f}'.format(o.total_cost) }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">Received and cancelled orders appear here.</p>{% endif %}</section>
+</div>
+<div class="purchase-history-heading"><div><h2>Deliveries received</h2><p class="muted">Newest first.</p></div><div class="header-actions"><span class="badge">{{ purchases|length }} records</span><a class="btn btn-outline btn-sm" href="{{ url_for('purchases.index', format='csv') }}">{{ render_icon('download', 14) }} CSV</a></div></div>
+{% if purchases %}<div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>Product</th><th style="text-align:right">Quantity</th><th style="text-align:right">Unit cost</th><th style="text-align:right">Total</th><th>Supplier</th><th>Note</th></tr></thead><tbody>{% for item in purchases %}{% set product = product_map.get(item.product_id) %}<tr><td class="muted">{{ (item.created_at|local).strftime('%d %b %Y, %H:%M') if item.created_at else '—' }}</td><td>{% if product %}<a href="{{ url_for('inventory.detail', product_id=product.id) }}">{{ product.name }}</a>{% else %}Archived product{% endif %}</td><td class="tabular" style="text-align:right">{{ item.quantity }}</td><td class="tabular" style="text-align:right">{{ currency }} {{ '{:,.2f}'.format(item.unit_cost) }}</td><td class="tabular" style="text-align:right">{{ currency }} {{ '{:,.2f}'.format(item.quantity * item.unit_cost) }}</td><td>{{ item.supplier or '—' }}</td><td class="muted">{% if item.order_id %}<a href="{{ url_for('purchases.order_detail', order_id=item.order_id) }}">PO #{{ item.order_id }}</a>{% else %}{{ item.note or '—' }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><div class="icon">{{ render_icon('package', 22) }}</div><div class="title">No deliveries recorded</div><div class="desc">Stock you receive appears here.</div></div>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const product = document.getElementById('product_id'), cost = document.getElementById('unit_cost'), supplier = document.getElementById('supplier_id');
+  product?.addEventListener('change', () => {
+    const option = product.selectedOptions[0];
+    if (!option || !option.value) return;
+    if (!cost.value) cost.value = option.dataset.cost;
+    if (option.dataset.supplier && supplier) supplier.value = option.dataset.supplier;
+  });
+})();
+</script>
 {% endblock %}

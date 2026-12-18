@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}Register · ShopScope{% endblock %}
+{% block content %}
+<div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> CASH REGISTER</span><h1 class="page-header-title">Register</h1><p class="page-header-sub">Open the till with a float, record cash paid in or out, and close with a count. The C++ engine works out the X and Z reports.</p></div>{% if shift %}<span class="status-pill status-ok">{{ render_icon('clock', 13) }} Shift open since {{ (shift.opened_at|local).strftime('%d %b, %H:%M') }} by {{ shift.opener.full_name }}</span>{% endif %}</div>
+{% if not shift %}
+<div class="dash-panels"><section class="panel"><h2>Open a shift</h2><form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="open"><div><label class="field-label" for="opening_float">Cash in the drawer now ({{ currency }})</label><input class="input tabular" id="opening_float" name="opening_float" type="number" min="0" step=".01" value="0.00" required autofocus><p class="field-hint">Count the float before the first sale. Selling without an open shift still works; those sales just are not in a shift report.</p></div><button class="btn btn-primary" type="submit">Open shift</button></form></section>
+<section class="panel"><h2>Recent shifts</h2>{% include 'partials/shift_list.html' %}</section></div>
+{% else %}
+<div class="dash-panels">
+  <section class="panel"><h2>X report · shift so far</h2>{% include 'partials/shift_totals.html' %}</section>
+  <div class="stack">
+    <section class="panel"><h2>Close the shift</h2><form method="post" class="stack" data-confirm="Close this shift? The Z report is final."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="close"><div><label class="field-label" for="counted_cash">Cash counted in the drawer ({{ currency }})</label><input class="input tabular" id="counted_cash" name="counted_cash" type="number" min="0" step=".01" required><p class="field-hint" id="variance-hint" aria-live="polite">Expected {{ currency }} {{ '{:,.2f}'.format(report.totals.expected_cash) }}</p></div><input class="input" name="note" maxlength="300" placeholder="Note (optional)" aria-label="Closing note"><button class="btn btn-primary" type="submit">Close shift and print Z report</button></form></section>
+    <section class="panel"><h2>Pay cash in or out</h2><form method="post" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="grid-2"><fieldset class="choice-row"><legend class="field-label">Direction</legend><label><input type="radio" name="action" value="out" checked> Take out</label><label><input type="radio" name="action" value="in"> Put in</label></fieldset><div><label class="field-label" for="cash-amount">Amount</label><input class="input tabular" id="cash-amount" name="amount" type="number" min="0.01" step=".01" required></div></div><input class="input" name="reason" maxlength="200" required placeholder="Reason, e.g. paid milk delivery" aria-label="Reason"><button class="btn btn-outline" type="submit">Record</button></form>
+      {% if report.movements %}<ul class="plain-list">{% for m in report.movements %}<li><span>{{ (m.created_at|local).strftime('%H:%M') }} · {{ m.reason }}</span><b class="tabular {{ 'pos-change' if m.kind == 'in' else 'neg-change' }}">{{ '+' if m.kind == 'in' else '−' }}{{ '{:,.2f}'.format(m.amount) }}</b></li>{% endfor %}</ul>{% endif %}</section>
+  </div>
+</div>
+<section class="panel" style="margin-top:20px"><h2>Sales by hour this shift</h2><div class="chart" data-empty="No sales in this shift yet." data-chart='{{ {"type":"bar","labels":report.hours|map(attribute="hour")|map("string")|list,"series":[{"name":"Sales","values":report.hours|map(attribute="amount")|list}],"money":true,"x_name":"Hour","label":"Sales by hour"}|tojson|forceescape }}'></div></section>
+<section class="panel" style="margin-top:20px"><h2>Recent shifts</h2>{% include 'partials/shift_list.html' %}</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if shift %}<script>
+(() => {
+  const input = document.getElementById('counted_cash'), hint = document.getElementById('variance-hint'), expected = {{ report.totals.expected_cash }};
+  input?.addEventListener('input', () => {
+    if (input.value === '') { hint.textContent = `Expected ${expected.toFixed(2)}`; return; }
+    const d = Number(input.value) - expected;
+    hint.textContent = Math.abs(d) < 0.005 ? 'The drawer balances.' : `${d > 0 ? 'Over' : 'Short'} by ${Math.abs(d).toFixed(2)} against ${expected.toFixed(2)} expected.`;
+  });
+})();
+</script>{% endif %}{% endblock %}

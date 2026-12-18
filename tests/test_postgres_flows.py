@@ -128,7 +128,7 @@ def test_analytics_nets_returns_values_stock_at_cost_and_uses_local_days(shop):
     assert stats["low_stock_count"] == 1
     trend = dict(stats["trend"])
     assert trend["2026-12-15"] == 300 and trend["2026-12-14"] == 0
-    assert stats["categories"][0] == {"name": "Pantry", "revenue": 300, "gross_profit": 60, "margin": 20.0}
+    assert stats["categories"][0] == {"name": "Pantry", "revenue": 300, "gross_profit": 60, "margin": 20.0, "units": 4}
 
 
 def test_catalog_filters_run_in_sql(shop):

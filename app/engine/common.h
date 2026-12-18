@@ -48,6 +48,7 @@ struct DynArray {
         if (size == capacity) reserve(size + 1);
         data[size++] = value;
     }
+    void clear() { size = 0; }
     T& operator[](std::size_t i) { return data[i]; }
     const T& operator[](std::size_t i) const { return data[i]; }
 };
@@ -70,5 +71,25 @@ std::string trim(const std::string& text);
 
 // Replace tabs and line breaks so a value is safe inside a TSV output field.
 std::string tsv_safe(const std::string& text);
+
+// Whole number such as "42" or "-7"; false for anything else.
+bool parse_long(const std::string& text, long long& out);
+
+// Split one line on tabs into `fields` (cleared first). A trailing CR is dropped.
+void split_tabs(const std::string& line, DynArray<std::string>& fields);
+
+// a * b / c rounded half away from zero, without overflowing 64 bits in between.
+Scaled mul_div(Scaled a, Scaled b, Scaled c);
+
+// Days since 1970-01-01 <-> calendar date (proleptic Gregorian), and "YYYY-MM-DD".
+long long days_from_civil(long long year, unsigned month, unsigned day);
+void civil_from_days(long long days, long long& year, unsigned& month, unsigned& day);
+std::string iso_date(long long days);
+
+// 0 = Monday ... 6 = Sunday for a day number (1970-01-01 was a Thursday).
+int weekday_of(long long days);
+
+// Floor division that rounds towards minus infinity (for dates before 1970).
+long long floor_div(long long a, long long b);
 
 #endif

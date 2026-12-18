@@ -2,7 +2,8 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from sqlalchemy import delete
 from app.extensions import db
-from app.models import Category, Product, Purchase, Return, ReturnItem, Sale, SaleItem, User
+from app.models import (Category, Product, ProductImage, ProductMetric, Purchase, PurchaseOrder, PurchaseOrderItem,
+                        Return, ReturnItem, Sale, SaleItem, StockAdjustment, User)
 from app.services.import_parser import ImportParseError, parse_import_file
 from app.services.sales_import_service import SalesImportError, import_sales, parse_sales_csv
 
@@ -50,6 +51,11 @@ def index():
                     db.session.execute(delete(SaleItem))
                     db.session.execute(delete(Sale))
                     db.session.execute(delete(Purchase))
+                    db.session.execute(delete(PurchaseOrderItem))
+                    db.session.execute(delete(PurchaseOrder))
+                    db.session.execute(delete(StockAdjustment))
+                    db.session.execute(delete(ProductImage))
+                    db.session.execute(delete(ProductMetric))
                     db.session.execute(delete(Product))
                     db.session.execute(delete(Category))
                     category_map = {}

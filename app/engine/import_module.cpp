@@ -10,6 +10,11 @@
 #include "common.h"
 #include "csv_reader.h"
 
+// Types and helpers private to this module. The anonymous namespace keeps names such as
+// Movement or Product from clashing with same-named structs in other modules (one
+// definition rule), which would otherwise corrupt memory at link time.
+namespace {
+
 enum ImportKind { IMPORT_PRODUCTS, IMPORT_SALES };
 
 const int MAX_ERRORS = 50;
@@ -213,8 +218,8 @@ static void validate_sales(const CsvTable& table, const int* column_of, std::ofs
         Scaled price = -1;  // -1 means "use the catalog price"
         if (!raw_price.empty()) ok = money_field(raw_price, "unit_price", line, false, price, log) && ok;
         if (method.empty()) method = "cash";
-        if (method != "cash" && method != "card") {
-            report(log, row_prefix(line) + "payment_method must be cash or card.");
+        if (method != "cash" && method != "card" && method != "mobile" && method != "bank") {
+            report(log, row_prefix(line) + "payment_method must be cash, card, mobile or bank.");
             ok = false;
         }
         if (customer.size() > 200) {
@@ -228,6 +233,8 @@ static void validate_sales(const CsvTable& table, const int* column_of, std::ofs
         }
     }
 }
+
+}  // namespace
 
 int run_import(int argc, char** argv) {
     // argv: ssengine import <products|sales> <in.csv> <out.tsv> <errors.txt>

@@ -11,3 +11,10 @@ if ! g++ "${FLAGS[@]}" -static-libstdc++ -static-libgcc app/engine/*.cpp -o app/
 fi
 chmod +x app/engine/ssengine
 echo "ssengine built: app/engine/ssengine"
+
+# Vercel serves /static/* from public/static on its CDN, before Flask sees the
+# request, so that copy must always match app/static (tests check it too).
+rm -rf public/static
+mkdir -p public
+cp -R app/static public/static
+echo "public/static synced from app/static"

@@ -14,12 +14,6 @@
   font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden;
 }
 .sidebar-brand-logo { width: 28px; height: 28px; flex-shrink: 0; }
-.sidebar-brand-ai {
-  flex-shrink: 0; margin-left: -3px; padding: 4px 7px; border-radius: 7px;
-  background: linear-gradient(135deg, #713fe8, #bb69ee); color: #f5eeff;
-  box-shadow: 0 5px 16px -9px #a24de8;
-  font: 700 15px/1 var(--font-display); letter-spacing: -0.09em;
-}
 
 .sidebar-nav { flex: 1; padding: 10px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
 .nav-item {
@@ -58,6 +52,9 @@
 .topbar-action:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
 .topbar-action svg { color: var(--accent); }
 .topbar-action-danger { color: var(--danger, #c2413b); }
+.topbar-store { margin-right: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--text-primary); }
+.topbar-store svg { color: var(--accent); }
+a.topbar-action { text-decoration: none; }
 .topbar-action-danger svg { color: currentColor; }
 
 .content {
