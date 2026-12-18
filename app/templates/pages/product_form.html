@@ -2,8 +2,9 @@
 {% from "partials/icons.html" import render_icon %}
 {% block title %}{{ 'Edit product' if product else 'Add product' }} · ShopScope{% endblock %}
 {% macro val(field, fallback='') -%}{{ form.get(field) if form is not none else fallback }}{%- endmacro %}
+{% block main_class %}ps-stock{% endblock %}
 {% block content %}
-<div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> INVENTORY</span><h1 class="page-header-title">{{ 'Edit ' ~ product.name if product else 'Add product' }}</h1><p class="page-header-sub">{{ 'Update details and the photo. Stock changes go through Purchases or Stock control, so every change is recorded.' if product else 'Add a product to your catalog. Fields marked * are required.' }}</p></div><a class="btn btn-outline" href="{{ url_for('inventory.detail', product_id=product.id) if product else url_for('inventory.index') }}">{{ 'Back to product' if product else 'Back to catalog' }}</a></div>
+<div class="page-header"><div><h1 class="page-header-title">{{ 'Edit ' ~ product.name if product else 'Add product' }}</h1><p class="page-header-sub">{{ 'Update details and the photo. Stock changes go through Purchases or Stock control, so every change is recorded.' if product else 'Add a product to your catalog. Fields marked * are required.' }}</p></div><a class="btn btn-outline" href="{{ url_for('inventory.detail', product_id=product.id) if product else url_for('inventory.index') }}">{{ 'Back to product' if product else 'Back to catalog' }}</a></div>
 <form method="post" enctype="multipart/form-data" class="product-form-layout">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <section class="panel"><h2>Details</h2><div class="stack">
@@ -24,7 +25,7 @@
   <section class="panel"><h2>Photo</h2>
     <div class="image-picker" id="image-picker">
       <div class="image-preview" id="image-preview">{% if product and product.image_path %}<img src="{{ url_for('inventory.image', product_id=product.id, v=product.image_path) }}" alt="Current photo of {{ product.name }}">{% else %}<span>{{ render_icon('image', 28) }}</span>{% endif %}</div>
-      <div class="stack" style="gap:10px">
+      <div class="stack photo-actions">
         <label class="btn btn-outline" for="image">{{ render_icon('image', 16) }} {{ 'Replace photo' if product and product.image_path else 'Choose photo' }}</label>
         <input class="visually-hidden" type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
         <p class="field-hint">JPEG, PNG, WebP or GIF up to 8 MB. Shown at the till and in the catalog. You can also drop a file here.</p>
