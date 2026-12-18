@@ -20,29 +20,10 @@
 .ticker-row { display: flex; flex-wrap: wrap; margin-top: 28px; }
 .ticker-item { padding: 2px 22px; border-left: 1px solid var(--hairline); }
 .ticker-item:first-child { padding-left: 0; border-left: none; }
-.ticker-label { display: block; font-family: var(--font-body); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+.ticker-label { display: block; font-family: var(--font-body); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
 .ticker-value { font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
 
 .dash-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 36px; }
 @media (max-width: 900px) { .dash-panels { grid-template-columns: 1fr; } }
 
-.chart-svg { width: 100%; height: auto; display: block; }
-.chart-axis-label { font-family: var(--font-body); font-size: 9px; fill: var(--text-muted); letter-spacing: 0.02em; }
-
-.bar-rect { fill: var(--accent); transform-origin: bottom; opacity: 0; animation: barGrow 0.7s cubic-bezier(.16,.68,.43,.99) forwards; }
-@keyframes barGrow { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
-
-.trend-path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: drawLine 1.4s cubic-bezier(.16,.68,.43,.99) 0.3s forwards; }
-@keyframes drawLine { to { stroke-dashoffset: 0; } }
-.trend-area { opacity: 0; animation: softIn2 0.8s ease 1s forwards; }
-.trend-point { fill: var(--accent); opacity: 0; animation: softIn2 0.3s ease forwards; }
-@keyframes softIn2 { to { opacity: 1; } }
-
-.orbit-ring { transform-origin: 100px 110px; animation: orbitSpin 44s linear infinite; }
-@keyframes orbitSpin { to { transform: rotate(360deg); } }
-
-.marquee-wrap { position: relative; margin-top: 10px; padding: 14px 0; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); overflow: hidden; }
-.marquee-track { display: flex; width: max-content; animation: marqueeScroll 24s linear infinite; }
-.marquee-track span { font-family: var(--font-body); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); padding: 0 26px; white-space: nowrap; }
-.marquee-track span b { color: var(--accent); font-weight: 500; }
-@keyframes marqueeScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.orbit-ring { transform-origin: 110px 110px; }
