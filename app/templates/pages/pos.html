@@ -4,16 +4,13 @@
 {% block main_class %}pos-wrap{% endblock %}
 {% block content %}
 <div class="pos-main" id="pos-main">
-  <div class="pos-ambient-glow" id="pos-glow"></div>
   <div class="dash-hero pos-hero pos-hero-compact">
     <div class="ghost-text">POS</div>
     <div class="dash-hero-text">
-      <div class="hero-eyebrow"><span class="bar"></span> Checkout</div>
-      <h1 class="hero-number" style="font-size:clamp(28px,3.4vw,44px);margin:8px 0 6px">Point of Sale</h1>
+      <h1 class="hero-number pos-title">Point of Sale</h1>
       <div class="ticker-row">
         <div class="ticker-item"><span class="ticker-label">Showing</span><span class="ticker-value tabular" id="showing-count">{{ products|length }}</span></div>
         <div class="ticker-item"><span class="ticker-label">Items in cart</span><span class="ticker-value tabular" id="cart-count">0</span></div>
-        <div class="ticker-item"><span class="ticker-label">Amount due</span><span class="ticker-value tabular" id="hero-total">0.00</span></div>
         <div class="ticker-item"><span class="ticker-label">Register</span><span class="ticker-value">{% if shift %}<a href="{{ url_for('register.index') }}">Shift open</a>{% else %}<a href="{{ url_for('register.index') }}">No shift open</a>{% endif %}</span></div>
       </div>
     </div>
@@ -32,7 +29,7 @@
       {% if p.stock_quantity <= 0 %}<span class="oos-ribbon">Out of stock</span>{% endif %}
       <div class="product-thumb product-thumb-v2">{% if p.image_path %}<img src="{{ url_for('inventory.image', product_id=p.id, v=p.image_path) }}" alt="" loading="lazy">{% else %}<span>{{ p.name[:1]|upper }}</span>{% endif %}{% if p.stock_quantity > 0 %}<span class="price-tag tabular">{{ '{:,.2f}'.format(p.sell_price) }}</span>{% endif %}</div>
       <div class="product-name">{{ p.name }}</div>
-      <div class="product-stock" {% if p.stock_quantity > 0 and p.stock_quantity <= p.min_threshold %}style="color:var(--warning)"{% endif %}>{{ p.stock_quantity }} {{ p.unit }} in stock</div>
+      <div class="product-stock{% if p.stock_quantity > 0 and p.stock_quantity <= p.min_threshold %} is-low{% endif %}">{{ p.stock_quantity }} {{ p.unit }} in stock</div>
     </button>
     {% endfor %}
   </div>
@@ -78,6 +75,8 @@
   const CSRF = document.querySelector('#checkout-form [name=csrf_token]').value;
   const HELD_KEY = 'shopscope-held-sales-{{ current_store.code if current_store else "" }}';
   const cart = new Map();
+  const ICON_MINUS = `{{ render_icon('minus', 14) }}`, ICON_PLUS = `{{ render_icon('plus', 14) }}`, ICON_REMOVE = `{{ render_icon('trash', 15) }}`;
+  let rendering = false;
   const $ = (id) => document.getElementById(id);
   const money = (n) => Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const cards = [...document.querySelectorAll('.product-card')];
@@ -97,6 +96,14 @@
   }
 
   function render() {
+    // Removing a focused row input fires its change event; ignore that nested render.
+    if (rendering) return;
+    rendering = true;
+    try { renderRows(); } finally { rendering = false; }
+    estimate();
+    scheduleQuote();
+  }
+  function renderRows() {
     const items = [...cart.values()];
     $('cart-count').textContent = items.reduce((s, p) => s + p.quantity, 0);
     $('cart-badge').textContent = items.length; $('cart-badge').hidden = !items.length;
@@ -108,9 +115,9 @@
     items.forEach((p) => {
       const row = document.createElement('div'); row.className = 'cart-row cart-row-v3';
       row.innerHTML = `<div class="cart-row-info"><div class="cart-row-name"></div><div class="cart-row-sub tabular"></div></div>
-        <div class="qty-controls"><button type="button" class="btn btn-icon btn-sm" data-act="minus" aria-label="One fewer">−</button><input class="input qty-input tabular" type="number" min="1" max="${p.stock}" value="${p.quantity}" aria-label="Quantity"><button type="button" class="btn btn-icon btn-sm" data-act="plus" aria-label="One more">+</button></div>
+        <div class="qty-controls"><button type="button" class="btn btn-icon btn-sm" data-act="minus" aria-label="One fewer">${ICON_MINUS}</button><input class="input qty-input tabular" type="number" min="1" max="${p.stock}" value="${p.quantity}" aria-label="Quantity"><button type="button" class="btn btn-icon btn-sm" data-act="plus" aria-label="One more">${ICON_PLUS}</button></div>
         <div class="cart-row-line tabular"></div>
-        <div class="cart-row-tools"><label class="line-discount" title="Discount on this line"><input class="input tabular" type="number" min="0" max="100" step="0.5" value="${p.discount || ''}" placeholder="0" aria-label="Line discount percent"><span>% off</span></label><button type="button" class="btn btn-ghost btn-sm remove-line" data-act="remove" aria-label="Remove from sale">Remove</button></div>`;
+        <div class="cart-row-tools"><label class="line-discount" title="Discount on this line"><input class="input tabular" type="number" min="0" max="100" step="0.5" value="${p.discount || ''}" placeholder="0" aria-label="Line discount percent"><span>% off</span></label><button type="button" class="btn btn-ghost btn-icon btn-sm remove-line" data-act="remove" aria-label="Remove from sale" title="Remove from sale">${ICON_REMOVE}</button></div>`;
       row.querySelector('.cart-row-name').textContent = p.name;
       row.querySelector('.cart-row-sub').textContent = `${money(p.price)} × ${p.quantity} ${p.unit}` + (p.quantity >= p.stock ? ' · all in stock' : '');
       row.querySelector('.cart-row-line').textContent = money(p.price * p.quantity * (1 - (p.discount || 0) / 100));
@@ -123,8 +130,6 @@
       disc.addEventListener('change', () => { p.discount = Math.max(0, Math.min(100, Number(disc.value) || 0)); render(); });
       scroll.append(row);
     });
-    estimate();
-    scheduleQuote();
   }
   function change(id, delta) { const p = cart.get(id); if (!p) return; p.quantity = Math.max(1, Math.min(p.stock, p.quantity + delta)); render(); }
 
@@ -141,7 +146,8 @@
     $('t-gross').textContent = money(t.gross);
     $('t-discount').textContent = '− ' + money(t.discount); $('t-discount-row').hidden = !(t.discount > 0.004);
     if (t.tax !== null) { $('t-tax').textContent = money(t.tax); $('t-tax-row').hidden = !(t.tax > 0.004); }
-    $('cart-total').textContent = money(t.due); $('hero-total').textContent = money(t.due);
+    if (!cart.size) $('t-tax-row').hidden = true;
+    $('cart-total').textContent = money(t.due);
     $('cart-total').classList.toggle('estimating', !exact);
     updateChange(t.due);
     quickCash(t.due);
@@ -288,10 +294,15 @@
     const customer = $('customer-id').value ? { id: Number($('customer-id').value), name: $('customer-name').value } : null;
     const label = (customer ? customer.name + ', ' : '') + `${items.reduce((s, p) => s + p.quantity, 0)} items, ` + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     saveHeld([...held(), { label, items, customer }]);
-    cart.clear(); chooseCustomer(null); render();
+    cart.clear(); chooseCustomer(null); resetSale(); render();
+  }
+  // A new sale starts without the previous sale's discount, note or cash.
+  function resetSale() {
+    $('discount-kind').value = 'none'; $('discount-value').value = ''; $('discount-value').disabled = true;
+    $('sale-note').value = ''; $('tendered').value = ''; hideError();
   }
   $('hold-button').addEventListener('click', hold);
-  $('clear-button').addEventListener('click', () => { if (confirm('Clear every item from this sale?')) { cart.clear(); render(); } });
+  $('clear-button').addEventListener('click', () => { if (confirm('Clear every item from this sale?')) { cart.clear(); resetSale(); render(); } });
   renderHeld();
 
   // ---- keyboard
@@ -306,7 +317,6 @@
     if (payment() === 'cash' && $('tendered').value && lastQuote && Number($('tendered').value) + 0.004 < lastQuote.due) { e.preventDefault(); showError('Cash received is less than the amount due.'); return; }
     $('checkout-button').disabled = true; $('checkout-button').textContent = 'Processing…';
   });
-  $('pos-main').addEventListener('mousemove', (e) => { const r = e.currentTarget.getBoundingClientRect(), g = $('pos-glow'); g.style.left = (e.clientX - r.left) + 'px'; g.style.top = (e.clientY - r.top) + 'px'; });
   render();
   search?.focus();
 })();

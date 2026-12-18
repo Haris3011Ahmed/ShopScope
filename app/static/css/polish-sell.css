@@ -1,1 +1,112 @@
 /* Page polish for the sell pages (owned by that pass; shared rules live in tokens/components/retail). */
+
+/* ---------- shared across the sell pages ---------- */
+/* Textareas otherwise fall back to the browser's monospace face. */
+.sell-page textarea.input, .pos-wrap textarea.input { font-family: inherit; }
+/* Two-column form rows: let inputs fill their column instead of overflowing the panel. */
+.sell-page .grid-2 > div { min-width: 0; }
+.sell-page .grid-2 > div > .input, .sell-page .grid-2 > div > .select-native { width: 100%; }
+.sell-page .section-gap { margin-top: 20px; }
+.sell-page .table-note { margin-top: 10px; }
+.sell-page .report-heading { font-size: 12px; }
+.sell-page .kpi-label, .sell-page .stat-strip-label { font-size: 12px; }
+
+/* Toolbars: one control height (40px) for search, dates, selects and the submit button. */
+.sell-page .filter-bar .search-wrap, .sell-page .toolbar .search-wrap { margin-bottom: 0; }
+.sell-page .filter-bar .search-input, .sell-page .toolbar .search-input { height: 40px !important; }
+.sell-page .filter-bar .search-wrap { width: 240px; max-width: 100%; }
+.sell-page .filter-bar .field { min-width: 0; gap: 6px; }
+.sell-page .filter-bar .field .field-label { margin: 0; }
+.sell-page .toolbar.search-toolbar { display: flex; gap: 10px; align-items: center; }
+.sell-page .search-toolbar .search-wrap { flex: 0 1 320px; max-width: 320px; }
+.sell-page .search-toolbar .search-input { max-width: none; }
+
+/* ---------- POS ---------- */
+.pos-wrap .pos-title { font-size: clamp(28px, 3.4vw, 44px); margin: 0 0 6px; }
+.pos-wrap .ticker-row { margin-top: 18px; }
+.pos-wrap .ticker-label { font-size: 12px; letter-spacing: 0.06em; }
+.pos-wrap .product-stock { font-size: 12px; }
+.pos-wrap .product-stock.is-low { color: var(--warning); }
+.pos-wrap .oos-ribbon { font-size: 11px; }
+
+/* Cart: a little wider so each line has room for quantity, % off and remove. */
+@media (min-width: 1200px) {
+  .pos-wrap .cart-panel-v3 { width: 352px; }
+}
+/* Title, Hold and Clear stay on one row. */
+.pos-wrap .cart-header-row { flex-wrap: nowrap; gap: 8px; }
+.pos-wrap .cart-header-row .cart-title { min-width: 0; }
+.pos-wrap .cart-header-actions { flex-shrink: 0; gap: 4px; }
+.pos-wrap .cart-header-actions .btn { padding: 0 10px; gap: 6px; }
+
+/* The panel is sticky and as tall as the window. Keep at least two lines of the sale
+   visible; when the window is short the panel scrolls instead of hiding lines. */
+.pos-wrap .cart-panel-v3 { overflow-y: auto; overscroll-behavior: contain; }
+.pos-wrap .cart-panel-v3 .cart-scroll { flex: 1 0 auto; min-height: 150px; max-height: none; overflow: visible; gap: 8px; }
+@media (min-height: 860px) {
+  .pos-wrap .cart-panel-v3 .cart-scroll { flex: 1 1 auto; min-height: 196px; overflow-y: auto; }
+}
+
+/* Cart line: name and line total, then the price line, then the controls. */
+.pos-wrap .cart-row-v3 {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "info line" "qty tools";
+  gap: 10px 12px; padding: 12px; border-radius: 10px;
+}
+.pos-wrap .cart-row-v3 .cart-row-name { font-size: 14px; }
+.pos-wrap .cart-row-sub { font-size: 12px; margin-top: 2px; }
+.pos-wrap .cart-row-line { align-self: start; font-size: 15px; }
+.pos-wrap .cart-row-v3 .qty-controls { gap: 6px; }
+.pos-wrap .cart-row-v3 .qty-controls .btn-icon,
+.pos-wrap .cart-row-v3 .remove-line {
+  width: 32px; height: 32px; padding: 0 !important;
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--hairline); box-shadow: none;
+}
+.pos-wrap .cart-row-v3 .qty-controls .btn-icon:hover { border-color: var(--accent); background: var(--surface-1); box-shadow: none; filter: none; }
+.pos-wrap .cart-row-v3 .remove-line { color: var(--text-muted); background: transparent; border-color: transparent; }
+.pos-wrap .cart-row-v3 .remove-line:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.pos-wrap .cart-row-v3 .qty-input { width: 46px; height: 32px; }
+.pos-wrap .cart-row-tools { gap: 8px; }
+.pos-wrap .line-discount { gap: 6px; font-size: 12px; }
+.pos-wrap .line-discount .input { width: 56px; height: 32px; font-size: 13px; }
+
+/* Payment: quick cash amounts sit in one row. */
+.pos-wrap .quick-cash { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pos-wrap .quick-cash .btn { width: 100%; min-width: 0; padding: 0 4px; height: 30px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.pos-wrap .cash-row .field-label { font-size: 13px; }
+
+/* ---------- Returns ---------- */
+.returns-page .returns-title { font-size: clamp(36px, 4.6vw, 60px); margin: 0 0 8px; }
+.returns-page .returns-sub { font-size: 14px; }
+.returns-page .lookup-row .field { flex: 0 1 240px; }
+.returns-page .lookup-row .input { width: 100%; }
+.returns-page .receipt-meta-line { font-size: 13px; margin: -8px 0 12px; }
+.returns-page .col-return { width: 104px; }
+.returns-page .return-qty { width: 100%; max-width: 88px; }
+.returns-page .refund-total { line-height: 40px; }
+.returns-page textarea.input { width: 100%; min-height: 64px; }
+
+/* ---------- Receipt (screen view; print rules live in the template) ---------- */
+.receipt-page .receipt-note { font-size: 12px; margin: 12px 0 0; }
+
+/* ---------- Register and shift reports ---------- */
+.register-page .movement-list { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+/* Direction radios line up with the Amount input beside them. */
+.register-page fieldset.choice-row { row-gap: 7px; }
+.register-page fieldset.choice-row legend { margin-bottom: 0; }
+.register-page fieldset.choice-row label { height: 40px; }
+
+/* ---------- Customers ---------- */
+.customers-page .kpi-grid-tight { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.sell-page .strong-cell { font-weight: 600; }
+
+/* When a short window makes the cart panel scroll, Complete sale stays pinned to its bottom edge. */
+.pos-wrap .cart-panel-v3 #checkout-button { position: sticky; bottom: 0; z-index: 2; flex-shrink: 0; }
+.pos-wrap .cart-panel-v3 { scroll-padding-bottom: 84px; }
+/* Mask the panel's bottom padding and fade the lines that scroll under the pinned button. */
+.pos-wrap .cart-panel-v3 #checkout-button::before,
+.pos-wrap .cart-panel-v3 #checkout-button::after { content: ""; position: absolute; left: -18px; right: -18px; z-index: -1; pointer-events: none; }
+.pos-wrap .cart-panel-v3 #checkout-button::before { bottom: 100%; height: 14px; background: linear-gradient(to bottom, transparent, var(--surface-1)); }
+.pos-wrap .cart-panel-v3 #checkout-button::after { top: 100%; height: 18px; background: var(--surface-1); }
+/* main-col is a flex column, so the auto-margined page needs an explicit width to reach 820px. */
+.content.receipt-page { width: 100%; }
