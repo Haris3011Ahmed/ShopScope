@@ -16,3 +16,7 @@ app/engine/ssengine.exe
 
 shopscope_backup.dump
 config.py
+
+# Impeccable / Claude local-only files
+.claude/settings.local.json
+.impeccable/config.local.json
