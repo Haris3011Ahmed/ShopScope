@@ -21,6 +21,10 @@
 .btn-ghost:hover { background: var(--surface-2); color: var(--text-primary); box-shadow: none; transform: none; }
 .btn-danger:hover { box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--danger) 60%, transparent); }
 .btn-danger { background: linear-gradient(135deg, var(--danger), color-mix(in srgb, var(--danger) 70%, black)); color: #fff; }
+[data-mode="light"] .btn:not(.btn-outline):not(.btn-ghost):not(.btn-danger) {
+  /* deeper stops so the light text clears 4.5:1 on the gradient */
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 80%, #000), color-mix(in srgb, var(--accent2) 62%, #000));
+}
 .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 8px; }
 
 /* ---------- inputs ---------- */

@@ -83,13 +83,13 @@
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  function legend(host, names) {
+  function legend(host, names, colours = []) {
     if (names.length < 2) return;
     const box = document.createElement('div');
     box.className = 'chart-legend';
     names.forEach((n, i) => {
       const item = document.createElement('span');
-      item.innerHTML = `<i style="background:${colour(i)}"></i>${esc(n)}`;
+      item.innerHTML = `<i style="background:${colour(colours[i] ?? i)}"></i>${esc(n)}`;
       box.appendChild(item);
     });
     host.appendChild(box);
@@ -162,7 +162,7 @@
     });
     hit.addEventListener('mouseleave', () => { tip.hide(); cross.setAttribute('visibility', 'hidden'); dots.forEach((d) => d.setAttribute('visibility', 'hidden')); });
     host.appendChild(svg);
-    legend(host, series.map((s) => s.name));
+    legend(host, series.map((s) => s.name), series.map((s) => s.colour));
     tableView(host, [cfg.x_name || 'Date', ...series.map((s) => s.name)], cfg.labels.map((lab, i) => [lab, ...series.map((s) => fmt(s.values[i], cfg.money, cfg.unit))]));
   }
 
@@ -218,7 +218,7 @@
       hit.addEventListener('mouseleave', () => { tip.hide(); hit.setAttribute('fill', 'transparent'); });
     });
     host.appendChild(svg);
-    legend(host, series.map((s) => s.name));
+    legend(host, series.map((s) => s.name), series.map((s) => s.colour));
     tableView(host, [cfg.x_name || '', ...series.map((s) => s.name)], cfg.labels.map((lab, i) => [lab, ...series.map((s) => fmt(s.values[i], cfg.money, cfg.unit))]));
   }
 

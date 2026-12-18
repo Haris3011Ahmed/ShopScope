@@ -8,7 +8,7 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 h1, h2, h3, h4 { margin: 0; font-family: var(--font-display); }
-button, input, select { font-family: inherit; color: var(--text-primary); }
+button, input, select, textarea { font-family: inherit; color: var(--text-primary); }
 .tabular { font-variant-numeric: tabular-nums; }
 ::selection { background: var(--accent); color: var(--surface-0); }
 

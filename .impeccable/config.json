@@ -5,5 +5,29 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "app/static/css/{canvas,features}.css"
+        ],
+        "createdAt": "2026-12-18T09:49:41.981Z",
+        "reason": "Owner's current look: static accent gradient on page titles and the hero figure"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "app/static/css/{ai-chat,ai,components,features}.css"
+        ],
+        "createdAt": "2026-12-18T09:49:44.957Z",
+        "reason": "Owner's current look: thin accent stripe across the top edge of panels"
+      }
+    ]
   }
 }

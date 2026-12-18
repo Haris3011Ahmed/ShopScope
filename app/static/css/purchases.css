@@ -4,6 +4,5 @@
 @keyframes crateDrop { from { opacity: 0; transform: translateY(-16px) scale(0.85); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes strapIn { to { opacity: 0.4; } }
 
-.sparkle-a, .sparkle-b, .sparkle-c { animation: twinkle 2.6s ease-in-out infinite; }
-.sparkle-a { animation-delay: 0.3s; } .sparkle-b { animation-delay: 1.1s; } .sparkle-c { animation-delay: 1.8s; }
+/* sparkles stay still: decorative loops were removed in the polish pass */
 @keyframes twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.9; } }

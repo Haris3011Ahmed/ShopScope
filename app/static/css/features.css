@@ -52,7 +52,7 @@
 .stat-strip { display: flex; flex-wrap: wrap; margin-bottom: 26px; }
 .stat-strip-item { padding: 4px 24px; border-left: 1px solid var(--hairline); opacity: 0; animation: statIn 0.4s ease forwards; }
 .stat-strip-item:first-child { padding-left: 0; border-left: none; }
-.stat-strip-label { display: block; font-family: var(--font-body); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+.stat-strip-label { display: block; font-family: var(--font-body); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
 .stat-strip-value { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
 @keyframes statIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -179,7 +179,6 @@
   opacity: 0; transition: opacity 0.2s ease;
 }
 .btn-glow:hover:not(:disabled)::after { opacity: 0.35; }
-@keyframes ctaPulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.6; } }
 
 /* ---------- receipt ---------- */
 .receipt-wrap { max-width: 420px; margin: 0 auto; }
