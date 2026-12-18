@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import secrets
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from flask import g
@@ -177,9 +178,46 @@ def register_store(db_session, details: StoreDetails, owner: tuple[str, str, str
     raise RuntimeError("Could not register the store. Please try again.")
 
 
-def update_store(db_session, store: Business, details: StoreDetails) -> None:
+@dataclass
+class StoreSettings:
+    """Till and stock settings that only the store settings page edits (signup uses the defaults)."""
+    address: str | None
+    receipt_footer: str | None
+    prices_include_tax: bool
+    default_tax_rate: Decimal
+    lead_time_days: int
+
+
+def validate_store_settings(form) -> StoreSettings:
+    address = (form.get("address") or "").strip() or None
+    footer = (form.get("receipt_footer") or "").strip().replace("\r\n", "\n") or None
+    if address and len(address) > 200:
+        raise SignupError("Address must be at most 200 characters.")
+    if footer and len(footer) > 300:
+        raise SignupError("The receipt message must be at most 300 characters.")
+    try:
+        rate = Decimal((form.get("default_tax_rate") or "0").strip() or "0")
+    except InvalidOperation:
+        raise SignupError("Enter the default tax rate as a number, for example 17.") from None
+    if not rate.is_finite() or rate < 0 or rate > 100:
+        raise SignupError("The default tax rate must be between 0 and 100.")
+    try:
+        lead = int((form.get("lead_time_days") or "7").strip())
+    except ValueError:
+        raise SignupError("Enter the supplier lead time as a whole number of days.") from None
+    if lead < 1 or lead > 120:
+        raise SignupError("The supplier lead time must be between 1 and 120 days.")
+    return StoreSettings(address=address, receipt_footer=footer,
+                         prices_include_tax=form.get("prices_include_tax") == "1",
+                         default_tax_rate=rate.quantize(Decimal("0.01")), lead_time_days=lead)
+
+
+def update_store(db_session, store: Business, details: StoreDetails, settings: StoreSettings | None = None) -> None:
     for field in ("name", "business_type", "country", "city", "currency", "timezone", "phone"):
         setattr(store, field, getattr(details, field))
+    if settings is not None:
+        for field in ("address", "receipt_footer", "prices_include_tax", "default_tax_rate", "lead_time_days"):
+            setattr(store, field, getattr(settings, field))
     db_session.commit()
 
 

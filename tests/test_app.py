@@ -127,3 +127,18 @@ def test_deployment_without_database_url_fails_clearly(monkeypatch):
     Deployed.SQLALCHEMY_DATABASE_URI = "sqlite:///shopscope-local.db"
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         create_app(Deployed)
+
+
+def test_public_static_matches_app_static():
+    """Vercel serves /static from public/static, so it must be an exact copy of app/static."""
+    from filecmp import dircmp
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+
+    def differences(cmp):
+        found = cmp.left_only + cmp.right_only + cmp.diff_files
+        for sub in cmp.subdirs.values():
+            found += differences(sub)
+        return found
+
+    assert differences(dircmp(root / "app" / "static", root / "public" / "static")) == []

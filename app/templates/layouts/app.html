@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="app-shell">{% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}<div class="main-col">{% include 'partials/topbar.html' %}<main class="content page-curtain-wrap {% block main_class %}{% endblock %}">{% block content %}{% endblock %}</main></div></div>
+{% endblock %}

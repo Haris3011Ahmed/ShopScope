@@ -1,10 +1,10 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.business import TenantMixin
-from app.models.base import Base
+from app.models.base import MONEY, Base
 
 
 class Return(TenantMixin, Base):
@@ -14,6 +14,10 @@ class Return(TenantMixin, Base):
     sale_id: Mapped[int] = mapped_column(ForeignKey("sales.id"), index=True)
     processed_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
     reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Money given back: the share of what the customer actually paid for those items.
+    refund_amount: Mapped[float] = mapped_column(MONEY, default=0.0, server_default=text("0"))
+    refund_method: Mapped[str] = mapped_column(String(30), default="cash", server_default=text("'cash'"))
+    shift_id: Mapped[int | None] = mapped_column(ForeignKey("shifts.id"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     items: Mapped[list["ReturnItem"]] = relationship(back_populates="return_", lazy="selectin")

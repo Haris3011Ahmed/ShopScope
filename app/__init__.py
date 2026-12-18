@@ -33,6 +33,9 @@ def create_app(config_object=Config):
     from app.routes.importer import importer_bp
     from app.routes.ai import ai_bp
     from app.routes.cron import cron_bp
+    from app.routes.stock import stock_bp
+    from app.routes.partners import partners_bp
+    from app.routes.register import register_bp
     app.register_blueprint(web_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(purchases_bp)
@@ -42,9 +45,28 @@ def create_app(config_object=Config):
     app.register_blueprint(importer_bp)
     app.register_blueprint(ai_bp)
     app.register_blueprint(cron_bp)
+    app.register_blueprint(stock_bp)
+    app.register_blueprint(partners_bp)
+    app.register_blueprint(register_bp)
 
     from app.cli import register_cli
     register_cli(app)
+
+    @app.template_filter("local")
+    def local_time(value):
+        """Show a stored (UTC) timestamp in the signed-in store's time zone."""
+        from datetime import UTC, datetime
+        from zoneinfo import ZoneInfo
+        from flask import g
+        if not isinstance(value, datetime):
+            return value
+        store = g.get("store")
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=UTC)
+        try:
+            return value.astimezone(ZoneInfo(store["timezone"])) if store else value
+        except (KeyError, ValueError):
+            return value
 
     @app.context_processor
     def inject_shell_state():
@@ -58,8 +80,9 @@ def create_app(config_object=Config):
             for char in name:
                 value = (value * 31 + ord(char)) & 0xFFFFFFFF
             return palette[value % len(palette)]
+        from app.routes.web import NAV_ITEMS, nav_sections_for
         store = g.get("store")
-        return {"current_user": session.get("user"), "appearance": session.get("appearance", {}),
+        return {"current_user": session.get("user"), "nav_sections_for": nav_sections_for, "nav_items": NAV_ITEMS,
                 "category_colors": category_colors, "current_store": store,
                 "currency": currency_symbol(store["currency"]) if store else "Rs"}
 

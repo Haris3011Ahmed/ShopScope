@@ -14,12 +14,6 @@
   font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden;
 }
 .sidebar-brand-logo { width: 28px; height: 28px; flex-shrink: 0; }
-.sidebar-brand-ai {
-  flex-shrink: 0; margin-left: -3px; padding: 4px 7px; border-radius: 7px;
-  background: linear-gradient(135deg, #713fe8, #bb69ee); color: #f5eeff;
-  box-shadow: 0 5px 16px -9px #a24de8;
-  font: 700 15px/1 var(--font-display); letter-spacing: -0.09em;
-}
 
 .sidebar-nav { flex: 1; padding: 10px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
 .nav-item {

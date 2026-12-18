@@ -1,0 +1,57 @@
+{% extends "layouts/app.html" %}
+{% from "partials/icons.html" import render_icon %}
+{% block title %}New purchase order · ShopScope{% endblock %}
+{% block content %}
+<div class="page-header"><div><span class="hero-eyebrow"><span class="bar"></span> PROCUREMENT</span><h1 class="page-header-title">New purchase order</h1><p class="page-header-sub">List what you are ordering. Save it as a draft, or place it now and receive it when it arrives.</p></div><a class="btn btn-outline" href="{{ url_for('purchases.index') }}">Back to purchases</a></div>
+<form method="post" class="stack" id="po-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <section class="panel"><h2>Order details</h2><div class="grid-3">
+    <div><label class="field-label" for="supplier_id">Supplier</label><select class="select-native" id="supplier_id" name="supplier_id"><option value="">No supplier</option>{% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if supplier_guess == s.id }}>{{ s.name }}</option>{% endfor %}</select>{% if not suppliers %}<p class="field-hint"><a href="{{ url_for('partners.suppliers') }}">Add suppliers</a> to track who you buy from.</p>{% endif %}</div>
+    <div><label class="field-label" for="expected_date">Expected delivery</label><input class="input" type="date" id="expected_date" name="expected_date"></div>
+    <div><label class="field-label" for="note">Note</label><input class="input" id="note" name="note" maxlength="2000" placeholder="Reference or instructions"></div>
+  </div></section>
+  <section class="panel"><h2>Products</h2>
+    <div class="table-wrap"><table class="t po-lines"><thead><tr><th>Product</th><th style="width:120px">Quantity</th><th style="width:160px">Unit cost ({{ currency }})</th><th style="text-align:right;width:140px">Line total</th><th style="width:44px"></th></tr></thead><tbody id="po-lines">
+      {% for line in prefill or [none] %}<tr><td><select class="select-native line-product" name="line_product" aria-label="Product"><option value="">Choose a product</option>{% for p in products %}<option value="{{ p.id }}" data-cost="{{ '%.2f'|format(p.cost_price) }}" {{ 'selected' if line and line.product.id == p.id }}>{{ p.name }} ({{ p.stock_quantity }} in stock)</option>{% endfor %}</select></td><td><input class="input tabular line-qty" type="number" name="line_qty" min="1" max="1000000" value="{{ line.qty if line else 1 }}" aria-label="Quantity"></td><td><input class="input tabular line-cost" type="number" name="line_cost" min="0" step=".01" value="{{ '%.2f'|format(line.cost) if line else '' }}" aria-label="Unit cost"></td><td class="tabular line-total" style="text-align:right">—</td><td><button class="btn btn-ghost btn-icon btn-sm remove-line" type="button" aria-label="Remove line">{{ render_icon('x', 14) }}</button></td></tr>{% endfor %}
+    </tbody></table></div>
+    <div class="flex-between" style="margin-top:12px"><button class="btn btn-outline btn-sm" type="button" id="add-line">{{ render_icon('plus', 14) }} Add a product</button><strong class="tabular">Total {{ currency }} <span id="po-total">0.00</span></strong></div>
+  </section>
+  <div class="form-actions"><button class="btn btn-primary" type="submit" name="action" value="place">Place order</button><button class="btn btn-outline" type="submit" name="action" value="draft">Save as draft</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const body = document.getElementById('po-lines'), template = body.querySelector('tr').cloneNode(true);
+  function total() {
+    let sum = 0;
+    body.querySelectorAll('tr').forEach((row) => {
+      const q = Number(row.querySelector('.line-qty').value), c = Number(row.querySelector('.line-cost').value);
+      const t = q * c; row.querySelector('.line-total').textContent = Number.isFinite(t) && row.querySelector('.line-product').value ? t.toFixed(2) : '—';
+      if (Number.isFinite(t) && row.querySelector('.line-product').value) sum += t;
+    });
+    document.getElementById('po-total').textContent = sum.toFixed(2);
+  }
+  body.addEventListener('change', (e) => {
+    if (e.target.classList.contains('line-product')) {
+      const cost = e.target.closest('tr').querySelector('.line-cost');
+      if (!cost.value && e.target.selectedOptions[0]) cost.value = e.target.selectedOptions[0].dataset.cost || '';
+    }
+    total();
+  });
+  body.addEventListener('input', total);
+  body.addEventListener('click', (e) => {
+    const button = e.target.closest('.remove-line');
+    if (!button) return;
+    if (body.rows.length > 1) button.closest('tr').remove(); else button.closest('tr').querySelectorAll('input').forEach((i) => { i.value = i.classList.contains('line-qty') ? 1 : ''; });
+    total();
+  });
+  document.getElementById('add-line').addEventListener('click', () => {
+    const row = template.cloneNode(true);
+    row.querySelectorAll('select').forEach((s) => { s.value = ''; });
+    row.querySelector('.line-qty').value = 1; row.querySelector('.line-cost').value = '';
+    body.appendChild(row); row.querySelector('select').focus(); total();
+  });
+  total();
+})();
+</script>
+{% endblock %}

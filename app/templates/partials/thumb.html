@@ -1,0 +1,2 @@
+{# Product photo or monogram. Usage: {% with p=product, size=34 %}{% include 'partials/thumb.html' %}{% endwith %} #}
+{% if p.image_path %}<img class="product-photo" src="{{ url_for('inventory.image', product_id=p.id, v=p.image_path) }}" alt="" width="{{ size }}" height="{{ size }}" loading="lazy" style="width:{{ size }}px;height:{{ size }}px">{% else %}<div class="thumb-monogram" style="width:{{ size }}px;height:{{ size }}px;border-radius:9px;"><span style="font-size:{{ (size * 0.42)|round(1) }}px;">{{ p.name[:1]|upper }}</span></div>{% endif %}

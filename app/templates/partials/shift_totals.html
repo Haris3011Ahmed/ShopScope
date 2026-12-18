@@ -1,0 +1,23 @@
+{% set t = report.totals %}
+<dl class="report-lines">
+  <div><dt>Receipts</dt><dd class="tabular">{{ t.receipts }}</dd></div>
+  <div><dt>Items sold</dt><dd class="tabular">{{ t['items'] }}</dd></div>
+  <div><dt>Sales</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.sales) }}</dd></div>
+  <div><dt>Discounts given</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.discounts) }}</dd></div>
+  <div><dt>Tax collected</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.tax) }}</dd></div>
+  <div><dt>Refunds</dt><dd class="tabular">− {{ currency }} {{ '{:,.2f}'.format(t.refunds) }}</dd></div>
+  <div class="report-strong"><dt>Net sales</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.net_sales) }}</dd></div>
+  <div><dt>Average sale</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.average_sale) }}</dd></div>
+</dl>
+<h3 class="report-heading">Cash drawer</h3>
+<dl class="report-lines">
+  <div><dt>Opening float</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.opening_float) }}</dd></div>
+  <div><dt>+ Cash sales</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.cash_sales) }}</dd></div>
+  <div><dt>− Cash refunds</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.cash_refunds) }}</dd></div>
+  <div><dt>+ Paid in</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.paid_in) }}</dd></div>
+  <div><dt>− Paid out</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.paid_out) }}</dd></div>
+  <div class="report-strong"><dt>Expected in drawer</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.expected_cash) }}</dd></div>
+  {% if t.counted_cash is not none %}<div><dt>Counted</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.counted_cash) }}</dd></div>
+  <div class="report-strong {{ 'variance-ok' if t.variance|abs < 0.005 else 'variance-bad' }}"><dt>{{ 'Over' if t.variance > 0 else ('Short' if t.variance < 0 else 'Difference') }}</dt><dd class="tabular">{{ currency }} {{ '{:,.2f}'.format(t.variance|abs) }}</dd></div>{% endif %}
+</dl>
+{% if report.methods %}<h3 class="report-heading">By payment method</h3><div class="table-wrap"><table class="t"><thead><tr><th>Method</th><th style="text-align:right">Sales</th><th style="text-align:right">Amount</th><th style="text-align:right">Refunds</th></tr></thead><tbody>{% for m in report.methods %}<tr><td>{{ m.method }}</td><td class="tabular" style="text-align:right">{{ m.sales_count }}</td><td class="tabular" style="text-align:right">{{ '{:,.2f}'.format(m.sales) }}</td><td class="tabular" style="text-align:right">{{ '{:,.2f}'.format(m.refunds) }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}

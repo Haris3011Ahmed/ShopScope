@@ -1,130 +1,314 @@
-{% extends "base.html" %}
+{% extends "layouts/app.html" %}
 {% from "partials/icons.html" import render_icon %}
 {% block title %}Point of Sale · ShopScope{% endblock %}
-{% block body %}
-<div class="app-shell">
-  {% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}
-  <div class="main-col">{% include 'partials/topbar.html' %}
-    <main class="content page-curtain-wrap pos-wrap">
-      <div class="pos-main" id="pos-main">
-        <div class="pos-ambient-glow" id="pos-glow"></div>
-        <div class="dash-hero pos-hero">
-          <div class="ghost-text">POS</div>
-          <div class="dash-hero-text">
-            <div class="hero-eyebrow"><span class="bar"></span> Checkout</div>
-            <h1 class="hero-number" style="font-size:clamp(32px,4.2vw,54px);margin:10px 0 8px">Point of Sale</h1>
-            <p class="muted soft-in" style="font-size:13px;animation-delay:.8s">Scan, sell, and keep the line moving.</p>
-            <div class="ticker-row soft-in" style="animation-delay:1s">
-              <div class="ticker-item"><span class="ticker-label">Showing</span><span class="ticker-value tabular" id="showing-count">{{ products|length }}</span></div>
-              <div class="ticker-item"><span class="ticker-label">In cart</span><span class="ticker-value tabular" id="cart-count">0</span></div>
-              <div class="ticker-item"><span class="ticker-label">Cart total</span><span class="ticker-value tabular" id="hero-total">0.00</span></div>
-              <div class="ticker-item"><span class="ticker-label">Avg. price</span><span class="ticker-value tabular">{{ '%.2f'|format(avg_price) }}</span></div>
-            </div>
-          </div>
-          <div class="dash-illustration"><img src="{{ url_for('static', filename='images/pos-illustration.svg') }}" width="220" height="220" alt=""></div>
-        </div>
-        <div class="search-wrap soft-in" style="animation-delay:1.15s">
-          <span class="search-icon">{{ render_icon('search', 16) }}</span>
-          <input class="input search-input" type="search" id="pos-search" placeholder="Search products…">
-        </div>
-        {% if products %}
-        <div class="product-grid" id="product-grid">
-          {% for p in products %}
-          <button type="button" class="product-card product-card-v2 {% if p.stock_quantity <= 0 %}out-of-stock{% endif %}"
-            data-id="{{ p.id }}" data-name="{{ p.name }}" data-price="{{ p.sell_price }}" data-stock="{{ p.stock_quantity }}"
-            style="animation-delay:{{ [loop.index0 * 0.03,0.45]|min }}s" {% if p.stock_quantity <= 0 %}disabled{% endif %}>
-            {% if p.stock_quantity <= 0 %}<span class="oos-ribbon">Out of stock</span>{% endif %}
-            <div class="product-thumb product-thumb-v2"><span>{{ p.name[:1]|upper }}</span>{% if p.stock_quantity > 0 %}<span class="price-tag tabular">{{ '%.2f'|format(p.sell_price) }}</span>{% endif %}</div>
-            <div class="product-name">{{ p.name }}</div>
-            <div class="product-stock" {% if p.stock_quantity > 0 and p.stock_quantity <= 5 %}style="color:var(--warning)"{% endif %}>{{ p.stock_quantity }} in stock</div>
-          </button>
-          {% endfor %}
-        </div>
-        {% else %}
-        <div class="empty-state"><div class="icon">{{ render_icon('search',22) }}</div><div class="title">No products match that search</div></div>
-        {% endif %}
+{% block main_class %}pos-wrap{% endblock %}
+{% block content %}
+<div class="pos-main" id="pos-main">
+  <div class="pos-ambient-glow" id="pos-glow"></div>
+  <div class="dash-hero pos-hero pos-hero-compact">
+    <div class="ghost-text">POS</div>
+    <div class="dash-hero-text">
+      <div class="hero-eyebrow"><span class="bar"></span> Checkout</div>
+      <h1 class="hero-number" style="font-size:clamp(28px,3.4vw,44px);margin:8px 0 6px">Point of Sale</h1>
+      <div class="ticker-row">
+        <div class="ticker-item"><span class="ticker-label">Showing</span><span class="ticker-value tabular" id="showing-count">{{ products|length }}</span></div>
+        <div class="ticker-item"><span class="ticker-label">Items in cart</span><span class="ticker-value tabular" id="cart-count">0</span></div>
+        <div class="ticker-item"><span class="ticker-label">Amount due</span><span class="ticker-value tabular" id="hero-total">0.00</span></div>
+        <div class="ticker-item"><span class="ticker-label">Register</span><span class="ticker-value">{% if shift %}<a href="{{ url_for('register.index') }}">Shift open</a>{% else %}<a href="{{ url_for('register.index') }}">No shift open</a>{% endif %}</span></div>
       </div>
-      <aside class="cart-panel soft-in" style="animation-delay:.4s">
-        <div class="cart-header-row"><div class="cart-header-icon">{{ render_icon('shopping-bag',15) }}</div><div class="cart-title">Cart</div><span class="cart-count-badge" id="cart-badge" hidden>0</span></div>
-        <div class="cart-scroll" id="cart-scroll"><div class="cart-empty-wrap" id="cart-empty"><div class="cart-empty-icon-circle">{{ render_icon('shopping-bag',22) }}</div><p class="cart-empty">Cart is empty</p></div></div>
-        <form class="cart-footer" method="post" action="{{ url_for('sales.pos') }}" id="checkout-form">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="items_json" id="items-json" value="[]">
-          <input class="input" name="customer_name" id="customer-name" maxlength="200" placeholder="Customer name (optional)">
-          <select class="select-native" name="payment_method" id="payment-method"><option value="cash">Cash</option><option value="card">Card</option></select>
-          <div class="cart-total-row"><span>Total</span><span class="cart-total-value tabular" id="cart-total">0.00</span></div>
-          <button class="btn btn-primary btn-lg" id="checkout-button" type="submit" disabled>Complete sale</button>
-        </form>
-      </aside>
-    </main>
+    </div>
   </div>
+  <div class="pos-search-row">
+    <div class="search-wrap"><span class="search-icon">{{ render_icon('barcode', 16) }}</span><input class="input search-input" type="search" id="pos-search" placeholder="Scan a barcode, or search name or SKU  ( / )" autocomplete="off" aria-label="Scan or search products" aria-describedby="pos-keys"></div>
+  </div>
+  <p class="pos-keys muted" id="pos-keys"><kbd>/</kbd> search · <kbd>Enter</kbd> add match · <kbd>F8</kbd> hold sale · <kbd>F9</kbd> take payment · <kbd>Esc</kbd> clear</p>
+  {% if categories %}<div class="chip-filter" role="group" aria-label="Filter by category"><button type="button" class="chip active" data-category="">All</button>{% for c in categories %}<button type="button" class="chip" data-category="{{ c.id }}">{{ c.name }}</button>{% endfor %}</div>{% endif %}
+  {% if products %}
+  <div class="product-grid" id="product-grid">
+    {% for p in products %}
+    <button type="button" class="product-card product-card-v2 {% if p.stock_quantity <= 0 %}out-of-stock{% endif %}"
+      data-id="{{ p.id }}" data-name="{{ p.name }}" data-search="{{ (p.name ~ ' ' ~ (p.sku or '') ~ ' ' ~ (p.barcode or ''))|lower }}" data-price="{{ p.sell_price }}" data-stock="{{ p.stock_quantity }}" data-category="{{ p.category_id }}" data-sku="{{ p.sku or '' }}" data-barcode="{{ p.barcode or '' }}" data-unit="{{ p.unit }}" data-tax="{{ p.tax_rate or 0 }}"
+      {% if p.stock_quantity <= 0 %}disabled aria-disabled="true"{% endif %}>
+      {% if p.stock_quantity <= 0 %}<span class="oos-ribbon">Out of stock</span>{% endif %}
+      <div class="product-thumb product-thumb-v2">{% if p.image_path %}<img src="{{ url_for('inventory.image', product_id=p.id, v=p.image_path) }}" alt="" loading="lazy">{% else %}<span>{{ p.name[:1]|upper }}</span>{% endif %}{% if p.stock_quantity > 0 %}<span class="price-tag tabular">{{ '{:,.2f}'.format(p.sell_price) }}</span>{% endif %}</div>
+      <div class="product-name">{{ p.name }}</div>
+      <div class="product-stock" {% if p.stock_quantity > 0 and p.stock_quantity <= p.min_threshold %}style="color:var(--warning)"{% endif %}>{{ p.stock_quantity }} {{ p.unit }} in stock</div>
+    </button>
+    {% endfor %}
+  </div>
+  <div class="empty-state" id="pos-search-empty" hidden><div class="title">No products match that search</div><div class="desc">Check the spelling, or scan the barcode again.</div></div>
+  {% else %}
+  <div class="empty-state"><div class="icon">{{ render_icon('boxes',22) }}</div><div class="title">No products to sell yet</div><div class="desc">Products added to the catalog appear here.</div></div>
+  {% endif %}
 </div>
+<aside class="cart-panel cart-panel-v3" aria-label="Current sale">
+  <div class="cart-header-row"><div class="cart-header-icon">{{ render_icon('shopping-bag',15) }}</div><div class="cart-title">Current sale</div><span class="cart-count-badge" id="cart-badge" hidden>0</span>
+    <div class="cart-header-actions"><button type="button" class="btn btn-ghost btn-sm" id="hold-button" title="Hold this sale (F8)" disabled>{{ render_icon('pause', 14) }} Hold</button><button type="button" class="btn btn-ghost btn-sm" id="clear-button" title="Clear the cart" disabled>{{ render_icon('x', 14) }} Clear</button></div></div>
+  <div class="held-sales" id="held-sales" hidden></div>
+  <div class="customer-picker" id="customer-picker">
+    <div class="customer-chosen" id="customer-chosen" hidden><span>{{ render_icon('user', 14) }} <b id="customer-chosen-name"></b></span><button type="button" class="btn btn-ghost btn-sm" id="customer-remove" aria-label="Remove customer">{{ render_icon('x', 13) }}</button></div>
+    <div class="customer-search" id="customer-search-wrap"><input class="input" id="customer-search" placeholder="Customer (optional): name or phone" autocomplete="off" aria-label="Find a customer" aria-autocomplete="list" aria-controls="customer-results"><ul class="customer-results" id="customer-results" role="listbox" hidden></ul></div>
+  </div>
+  <div class="cart-scroll" id="cart-scroll"><div class="cart-empty-wrap" id="cart-empty"><div class="cart-empty-icon-circle">{{ render_icon('shopping-bag',22) }}</div><p class="cart-empty">Scan or tap a product to start a sale</p></div></div>
+  <form class="cart-footer cart-footer-v3" method="post" action="{{ url_for('sales.pos') }}" id="checkout-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="items_json" id="items-json" value="[]">
+    <input type="hidden" name="customer_id" id="customer-id">
+    <input type="hidden" name="customer_name" id="customer-name">
+    <details class="cart-extras" id="cart-extras"><summary>{{ render_icon('tag', 14) }} Discount and note</summary>
+      <div class="discount-row"><select class="select-native" name="discount_kind" id="discount-kind" aria-label="Cart discount type"><option value="none">No cart discount</option><option value="percent">% off the sale</option><option value="amount">{{ currency }} off the sale</option></select><input class="input tabular" name="discount_value" id="discount-value" type="number" min="0" step=".01" placeholder="0" aria-label="Cart discount amount" disabled></div>
+      <input class="input" name="note" id="sale-note" maxlength="300" placeholder="Note on the receipt (optional)">
+    </details>
+    <dl class="cart-totals" aria-live="polite">
+      <div><dt>Subtotal</dt><dd class="tabular" id="t-gross">0.00</dd></div>
+      <div id="t-discount-row" hidden><dt>Discounts</dt><dd class="tabular" id="t-discount">0.00</dd></div>
+      <div id="t-tax-row" hidden><dt>{{ 'Tax included' if prices_include_tax else 'Tax' }}</dt><dd class="tabular" id="t-tax">0.00</dd></div>
+      <div class="cart-total-row"><dt>Amount due</dt><dd class="cart-total-value tabular" id="cart-total">0.00</dd></div>
+    </dl>
+    <div class="pay-methods" role="radiogroup" aria-label="Payment method">{% for key, label in payment_methods.items() %}<label class="pay-method"><input type="radio" name="payment_method" value="{{ key }}" {{ 'checked' if loop.first }}><span>{{ label }}</span></label>{% endfor %}</div>
+    <div class="cash-row" id="cash-row"><label class="field-label" for="tendered">Cash received</label><div class="cash-inputs"><input class="input tabular" name="tendered" id="tendered" type="number" min="0" step=".01" placeholder="Exact amount" inputmode="decimal"><div class="quick-cash" id="quick-cash"></div></div><p class="change-line" id="change-line" aria-live="polite"></p></div>
+    <p class="cart-error" id="cart-error" role="alert" hidden></p>
+    <button class="btn btn-primary btn-lg" id="checkout-button" type="submit" disabled>Complete sale <kbd>F9</kbd></button>
+  </form>
+</aside>
 {% endblock %}
 {% block scripts %}
 <script>
 (() => {
+  const CSRF = document.querySelector('#checkout-form [name=csrf_token]').value;
+  const HELD_KEY = 'shopscope-held-sales-{{ current_store.code if current_store else "" }}';
   const cart = new Map();
-  const scroll = document.getElementById('cart-scroll');
-  const fmt = n => Number(n).toFixed(2);
-  const els = {
-    count: document.getElementById('cart-count'), badge: document.getElementById('cart-badge'),
-    total: document.getElementById('cart-total'), heroTotal: document.getElementById('hero-total'),
-    json: document.getElementById('items-json'), button: document.getElementById('checkout-button'),
-    empty: document.getElementById('cart-empty')
-  };
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const cards = [...document.querySelectorAll('.product-card')];
+  const byCode = new Map();
+  cards.forEach((c) => { if (c.dataset.barcode) byCode.set(c.dataset.barcode.toLowerCase(), c); if (c.dataset.sku) byCode.set(c.dataset.sku.toLowerCase(), c); });
+  let quoteTimer = null, lastQuote = null, quoteSeq = 0;
+
+  function payment() { return document.querySelector('[name=payment_method]:checked').value; }
+
+  function add(card, qty = 1) {
+    if (!card || card.disabled) return;
+    const id = Number(card.dataset.id), existing = cart.get(id), stock = Number(card.dataset.stock);
+    if (existing) existing.quantity = Math.min(stock, existing.quantity + qty);
+    else cart.set(id, { id, name: card.dataset.name, price: Number(card.dataset.price), stock, unit: card.dataset.unit, tax: Number(card.dataset.tax), quantity: Math.min(qty, stock), discount: 0 });
+    render();
+    card.classList.remove('just-added'); void card.offsetWidth; card.classList.add('just-added');
+  }
+
   function render() {
     const items = [...cart.values()];
-    const total = items.reduce((sum, p) => sum + p.price * p.quantity, 0);
-    els.count.textContent = items.reduce((sum,p)=>sum+p.quantity,0);
-    els.badge.textContent = items.length; els.badge.hidden = !items.length;
-    els.total.textContent = fmt(total); els.heroTotal.textContent = fmt(total);
-    els.json.value = JSON.stringify(items.map(p=>({product_id:p.id,quantity:p.quantity})));
-    els.button.disabled = !items.length;
-    scroll.querySelectorAll('.cart-row').forEach(el=>el.remove());
-    els.empty.hidden = !!items.length;
-    items.forEach(p => {
-      const row = document.createElement('div'); row.className='cart-row cart-row-in';
-      const info = document.createElement('div'); info.className='cart-row-info';
-      const name = document.createElement('div'); name.className='cart-row-name'; name.textContent=p.name;
-      const sub = document.createElement('div'); sub.className='cart-row-sub tabular'; sub.textContent=fmt(p.price)+' × '+p.quantity;
-      info.append(name,sub);
-      const controls = document.createElement('div'); controls.className='qty-controls';
-      const makeButton=(label,fn,style='')=>{const b=document.createElement('button');b.type='button';b.className='btn btn-icon btn-sm';b.textContent=label;if(style)b.style.color=style;b.addEventListener('click',fn);return b;};
-      controls.append(makeButton('−',()=>change(p.id,-1)), Object.assign(document.createElement('span'),{textContent:p.quantity}), makeButton('+',()=>change(p.id,1)), makeButton('×',()=>{cart.delete(p.id);render();},'var(--danger)'));
-      row.append(info,controls); scroll.append(row);
+    $('cart-count').textContent = items.reduce((s, p) => s + p.quantity, 0);
+    $('cart-badge').textContent = items.length; $('cart-badge').hidden = !items.length;
+    $('items-json').value = JSON.stringify(items.map((p) => ({ product_id: p.id, quantity: p.quantity, discount_percent: p.discount })));
+    $('hold-button').disabled = $('clear-button').disabled = !items.length;
+    const scroll = $('cart-scroll');
+    scroll.querySelectorAll('.cart-row').forEach((el) => el.remove());
+    $('cart-empty').hidden = !!items.length;
+    items.forEach((p) => {
+      const row = document.createElement('div'); row.className = 'cart-row cart-row-v3';
+      row.innerHTML = `<div class="cart-row-info"><div class="cart-row-name"></div><div class="cart-row-sub tabular"></div></div>
+        <div class="qty-controls"><button type="button" class="btn btn-icon btn-sm" data-act="minus" aria-label="One fewer">−</button><input class="input qty-input tabular" type="number" min="1" max="${p.stock}" value="${p.quantity}" aria-label="Quantity"><button type="button" class="btn btn-icon btn-sm" data-act="plus" aria-label="One more">+</button></div>
+        <div class="cart-row-line tabular"></div>
+        <div class="cart-row-tools"><label class="line-discount" title="Discount on this line"><input class="input tabular" type="number" min="0" max="100" step="0.5" value="${p.discount || ''}" placeholder="0" aria-label="Line discount percent"><span>% off</span></label><button type="button" class="btn btn-ghost btn-sm remove-line" data-act="remove" aria-label="Remove from sale">Remove</button></div>`;
+      row.querySelector('.cart-row-name').textContent = p.name;
+      row.querySelector('.cart-row-sub').textContent = `${money(p.price)} × ${p.quantity} ${p.unit}` + (p.quantity >= p.stock ? ' · all in stock' : '');
+      row.querySelector('.cart-row-line').textContent = money(p.price * p.quantity * (1 - (p.discount || 0) / 100));
+      row.querySelector('[data-act=minus]').addEventListener('click', () => change(p.id, -1));
+      row.querySelector('[data-act=plus]').addEventListener('click', () => change(p.id, 1));
+      row.querySelector('[data-act=remove]').addEventListener('click', () => { cart.delete(p.id); render(); });
+      const qty = row.querySelector('.qty-input');
+      qty.addEventListener('change', () => { p.quantity = Math.max(1, Math.min(p.stock, Math.round(Number(qty.value) || 1))); render(); });
+      const disc = row.querySelector('.line-discount input');
+      disc.addEventListener('change', () => { p.discount = Math.max(0, Math.min(100, Number(disc.value) || 0)); render(); });
+      scroll.append(row);
+    });
+    estimate();
+    scheduleQuote();
+  }
+  function change(id, delta) { const p = cart.get(id); if (!p) return; p.quantity = Math.max(1, Math.min(p.stock, p.quantity + delta)); render(); }
+
+  // Instant local estimate; the C++ engine's exact figures replace it a moment later.
+  function estimate() {
+    const items = [...cart.values()];
+    const gross = items.reduce((s, p) => s + p.price * p.quantity, 0);
+    const after = items.reduce((s, p) => s + p.price * p.quantity * (1 - p.discount / 100), 0);
+    const kind = $('discount-kind').value, value = Number($('discount-value').value) || 0;
+    const cartDisc = kind === 'percent' ? after * value / 100 : kind === 'amount' ? Math.min(value, after) : 0;
+    show({ gross, discount: gross - after + cartDisc, tax: null, due: after - cartDisc }, false);
+  }
+  function show(t, exact) {
+    $('t-gross').textContent = money(t.gross);
+    $('t-discount').textContent = '− ' + money(t.discount); $('t-discount-row').hidden = !(t.discount > 0.004);
+    if (t.tax !== null) { $('t-tax').textContent = money(t.tax); $('t-tax-row').hidden = !(t.tax > 0.004); }
+    $('cart-total').textContent = money(t.due); $('hero-total').textContent = money(t.due);
+    $('cart-total').classList.toggle('estimating', !exact);
+    updateChange(t.due);
+    quickCash(t.due);
+    $('checkout-button').disabled = !cart.size;
+  }
+  function updateChange(due) {
+    const line = $('change-line'), tendered = $('tendered').value;
+    if (payment() !== 'cash' || tendered === '' || !cart.size) { line.textContent = ''; line.className = 'change-line'; return; }
+    const diff = Number(tendered) - due;
+    line.textContent = diff >= -0.004 ? `Change to give: ${money(Math.max(0, diff))}` : `Still owed: ${money(-diff)}`;
+    line.className = 'change-line ' + (diff >= -0.004 ? 'ok' : 'short');
+  }
+  function quickCash(due) {
+    const box = $('quick-cash'); box.innerHTML = '';
+    if (!cart.size || payment() !== 'cash' || due <= 0) return;
+    const options = new Set([due]);
+    [10, 50, 100, 500, 1000, 5000].forEach((step) => { const v = Math.ceil(due / step) * step; if (v > due) options.add(v); });
+    [...options].sort((a, b) => a - b).slice(0, 4).forEach((v, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-outline btn-sm tabular';
+      b.textContent = i === 0 ? 'Exact' : money(v);
+      b.addEventListener('click', () => { $('tendered').value = v.toFixed(2); updateChange(lastQuote ? lastQuote.due : due); });
+      box.appendChild(b);
     });
   }
-  function change(id,delta){const p=cart.get(id);if(!p)return;p.quantity=Math.max(1,Math.min(p.stock,p.quantity+delta));render();}
-  document.querySelectorAll('.product-card').forEach(card=>{
-    card.addEventListener('click',()=>{
-      const id=Number(card.dataset.id), existing=cart.get(id);
-      if(existing) existing.quantity=Math.min(existing.stock,existing.quantity+1);
-      else cart.set(id,{id,name:card.dataset.name,price:Number(card.dataset.price),stock:Number(card.dataset.stock),quantity:1});
-      render();
-    });
-    card.addEventListener('mousemove',e=>{const r=card.getBoundingClientRect();card.style.transform=`perspective(600px) rotateX(${((e.clientY-r.top)/r.height-.5)*-8}deg) rotateY(${((e.clientX-r.left)/r.width-.5)*8}deg) translateY(-4px)`;});
-    card.addEventListener('mouseleave',()=>card.style.transform='perspective(600px) rotateX(0) rotateY(0) translateY(0)');
-  });
-  const searchInput = document.getElementById('pos-search');
-  searchInput.addEventListener('input', () => {
-    const term = searchInput.value.trim().toLocaleLowerCase();
+  function scheduleQuote() {
+    clearTimeout(quoteTimer);
+    if (!cart.size) { lastQuote = null; hideError(); return; }
+    quoteTimer = setTimeout(fetchQuote, 180);
+  }
+  async function fetchQuote() {
+    const seq = ++quoteSeq;
+    const body = { items: [...cart.values()].map((p) => ({ product_id: p.id, quantity: p.quantity, discount_percent: p.discount })),
+      discount_kind: $('discount-kind').value, discount_value: $('discount-value').value || 0, payment_method: payment() };
+    try {
+      const res = await fetch('{{ url_for("sales.pos_quote") }}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (seq !== quoteSeq) return;
+      if (!res.ok) { showError(data.error || 'Check the discount.'); return; }
+      hideError();
+      if (data.total) { lastQuote = data.total; show(data.total, true); }
+    } catch (_) { /* keep the estimate; the server prices the sale again at checkout */ }
+  }
+  function showError(text) { const e = $('cart-error'); e.textContent = text; e.hidden = false; }
+  function hideError() { $('cart-error').hidden = true; }
+
+  // ---- product search, scanning and category filter
+  const search = $('pos-search');
+  let category = '';
+  function filter() {
+    const term = search.value.trim().toLowerCase();
     let shown = 0;
-    document.querySelectorAll('.product-card').forEach(card => {
-      const match = card.dataset.name.toLocaleLowerCase().includes(term);
-      card.hidden = !match;
-      if (match) shown++;
+    cards.forEach((card) => {
+      const match = (!term || card.dataset.search.includes(term)) && (!category || card.dataset.category === category);
+      card.hidden = !match; if (match) shown++;
     });
-    document.getElementById('showing-count').textContent = shown;
-    const grid = document.getElementById('product-grid');
-    let empty = document.getElementById('pos-search-empty');
-    if (!shown && !empty) {
-      empty = document.createElement('div'); empty.id = 'pos-search-empty'; empty.className = 'empty-state';
-      empty.innerHTML = '<div class="title">No products match that search</div>';
-      grid?.after(empty);
-    } else if (shown && empty) empty.remove();
+    $('showing-count').textContent = shown;
+    const empty = $('pos-search-empty'); if (empty) empty.hidden = shown > 0;
+    return cards.filter((c) => !c.hidden);
+  }
+  search?.addEventListener('input', filter);
+  search?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const term = search.value.trim().toLowerCase();
+      if (!term) return;
+      // "3*code" adds three at once, like most tills.
+      const m = term.match(/^(\d+)\s*[*x]\s*(.+)$/);
+      const qty = m ? Number(m[1]) : 1, code = m ? m[2] : term;
+      const exact = byCode.get(code);
+      const visible = exact ? [exact] : filter().filter((c) => !c.disabled);
+      if (visible.length === 1) { add(visible[0], qty); search.value = ''; filter(); }
+      else if (exact && exact.disabled) showError(`${exact.dataset.name} is out of stock.`);
+      else if (!visible.length) showError(`Nothing matches "${search.value.trim()}".`);
+    } else if (e.key === 'Escape') { search.value = ''; filter(); }
   });
-  document.getElementById('pos-main').addEventListener('mousemove',e=>{const r=e.currentTarget.getBoundingClientRect(),g=document.getElementById('pos-glow');g.style.left=(e.clientX-r.left)+'px';g.style.top=(e.clientY-r.top)+'px';});
-  document.getElementById('checkout-form').addEventListener('submit',e=>{if(!cart.size){e.preventDefault();return;}els.button.disabled=true;els.button.textContent='Processing…';});
+  document.querySelectorAll('.chip-filter .chip').forEach((chip) => chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip-filter .chip').forEach((c) => c.classList.toggle('active', c === chip));
+    category = chip.dataset.category; filter();
+  }));
+  cards.forEach((card) => card.addEventListener('click', () => add(card)));
+
+  // ---- discount, payment, cash
+  $('discount-kind').addEventListener('change', () => { $('discount-value').disabled = $('discount-kind').value === 'none'; if ($('discount-kind').value === 'none') $('discount-value').value = ''; estimate(); scheduleQuote(); });
+  $('discount-value').addEventListener('input', () => { estimate(); scheduleQuote(); });
+  document.querySelectorAll('[name=payment_method]').forEach((r) => r.addEventListener('change', () => {
+    $('cash-row').hidden = payment() !== 'cash';
+    if (payment() !== 'cash') $('tendered').value = '';
+    updateChange(lastQuote ? lastQuote.due : 0); quickCash(lastQuote ? lastQuote.due : 0);
+  }));
+  $('tendered').addEventListener('input', () => updateChange(lastQuote ? lastQuote.due : Number($('cart-total').textContent.replace(/,/g, ''))));
+
+  // ---- customers
+  const cSearch = $('customer-search'), cResults = $('customer-results');
+  let cTimer = null;
+  function chooseCustomer(c) {
+    $('customer-id').value = c ? c.id : ''; $('customer-name').value = c ? c.name : '';
+    $('customer-chosen').hidden = !c; $('customer-search-wrap').hidden = !!c;
+    if (c) $('customer-chosen-name').textContent = c.name + (c.phone ? ` · ${c.phone}` : '');
+    cResults.hidden = true; cSearch.value = '';
+  }
+  $('customer-remove').addEventListener('click', () => chooseCustomer(null));
+  cSearch.addEventListener('input', () => {
+    clearTimeout(cTimer);
+    const q = cSearch.value.trim();
+    if (!q) { cResults.hidden = true; return; }
+    cTimer = setTimeout(async () => {
+      const res = await fetch('{{ url_for("partners.customer_search") }}?q=' + encodeURIComponent(q));
+      const rows = res.ok ? await res.json() : [];
+      cResults.innerHTML = '';
+      rows.forEach((c) => { const li = document.createElement('li'); li.role = 'option'; li.tabIndex = 0; li.textContent = c.name + (c.phone ? ` · ${c.phone}` : ''); li.addEventListener('click', () => chooseCustomer(c)); li.addEventListener('keydown', (e) => { if (e.key === 'Enter') chooseCustomer(c); }); cResults.appendChild(li); });
+      const addLi = document.createElement('li'); addLi.className = 'add-customer'; addLi.tabIndex = 0; addLi.textContent = `Add "${q}" as a new customer`;
+      const create = async () => {
+        const isPhone = /^[\d+\-() ]+$/.test(q);
+        const r = await fetch('{{ url_for("partners.customer_quick_add") }}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify(isPhone ? { name: 'Customer ' + q, phone: q } : { name: q }) });
+        const data = await r.json(); if (r.ok) chooseCustomer(data); else showError(data.error || 'Could not add the customer.');
+      };
+      addLi.addEventListener('click', create); addLi.addEventListener('keydown', (e) => { if (e.key === 'Enter') create(); });
+      cResults.appendChild(addLi); cResults.hidden = false;
+    }, 200);
+  });
+  document.addEventListener('click', (e) => { if (!$('customer-picker').contains(e.target)) cResults.hidden = true; });
+
+  // ---- hold / resume (kept in this browser, per store)
+  function held() { try { return JSON.parse(localStorage.getItem(HELD_KEY) || '[]'); } catch (_) { return []; } }
+  function saveHeld(list) { try { localStorage.setItem(HELD_KEY, JSON.stringify(list.slice(-10))); } catch (_) {} renderHeld(); }
+  function renderHeld() {
+    const list = held(), box = $('held-sales'); box.innerHTML = ''; box.hidden = !list.length;
+    list.forEach((h, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'held-chip';
+      b.textContent = `Resume: ${h.label}`; b.title = 'Bring this held sale back';
+      b.addEventListener('click', () => {
+        if (cart.size && !confirm('Replace the current cart with the held sale?')) return;
+        cart.clear();
+        h.items.forEach((it) => { const card = cards.find((c) => Number(c.dataset.id) === it.id); if (card && !card.disabled) { add(card, it.quantity); const p = cart.get(it.id); if (p) p.discount = it.discount || 0; } });
+        chooseCustomer(h.customer || null);
+        const rest = held(); rest.splice(i, 1); saveHeld(rest); render();
+      });
+      box.appendChild(b);
+    });
+  }
+  function hold() {
+    if (!cart.size) return;
+    const items = [...cart.values()].map((p) => ({ id: p.id, quantity: p.quantity, discount: p.discount }));
+    const customer = $('customer-id').value ? { id: Number($('customer-id').value), name: $('customer-name').value } : null;
+    const label = (customer ? customer.name + ', ' : '') + `${items.reduce((s, p) => s + p.quantity, 0)} items, ` + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    saveHeld([...held(), { label, items, customer }]);
+    cart.clear(); chooseCustomer(null); render();
+  }
+  $('hold-button').addEventListener('click', hold);
+  $('clear-button').addEventListener('click', () => { if (confirm('Clear every item from this sale?')) { cart.clear(); render(); } });
+  renderHeld();
+
+  // ---- keyboard
+  document.addEventListener('keydown', (e) => {
+    const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+    if ((e.key === '/' && !typing) || e.key === 'F2') { e.preventDefault(); search.focus(); search.select(); }
+    else if (e.key === 'F8') { e.preventDefault(); hold(); }
+    else if (e.key === 'F9') { e.preventDefault(); if (cart.size) { if (payment() === 'cash' && !$('tendered').value) { $('tendered').focus(); } else { $('checkout-form').requestSubmit(); } } }
+  });
+  $('checkout-form').addEventListener('submit', (e) => {
+    if (!cart.size) { e.preventDefault(); return; }
+    if (payment() === 'cash' && $('tendered').value && lastQuote && Number($('tendered').value) + 0.004 < lastQuote.due) { e.preventDefault(); showError('Cash received is less than the amount due.'); return; }
+    $('checkout-button').disabled = true; $('checkout-button').textContent = 'Processing…';
+  });
+  $('pos-main').addEventListener('mousemove', (e) => { const r = e.currentTarget.getBoundingClientRect(), g = $('pos-glow'); g.style.left = (e.clientX - r.left) + 'px'; g.style.top = (e.clientY - r.top) + 'px'; });
+  render();
+  search?.focus();
 })();
 </script>
 {% endblock %}

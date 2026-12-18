@@ -5,7 +5,9 @@
 // Input (tab-separated, one product block after another, movements in time order):
 //   asof     <unix seconds>
 //   product  <id> <current stock> <current average cost> <created at, unix seconds>
-//   move     <unix seconds> <R|S|T> <quantity> <unit cost>      R = received, S = sold, T = returned by customer
+//   move     <unix seconds> <R|S|T|A|W> <quantity> <unit cost>
+//            R = received, S = sold, T = returned by customer,
+//            A = stock added by an adjustment (count, found), W = stock written off (damaged, lost, count)
 // Output, one line per product:
 //   id, opening qty, weighted avg cost, FIFO value, FIFO unit cost, FIFO COGS,
 //   average age (days), oldest age (days), qty aged 0-30 / 31-60 / 61-90 / 90+ days, flag
@@ -18,7 +20,12 @@
 
 #include "common.h"
 
-enum MovementType { MOVE_RECEIVED, MOVE_SOLD, MOVE_RETURNED };
+// Types and helpers private to this module. The anonymous namespace keeps names such as
+// Movement or Product from clashing with same-named structs in other modules (one
+// definition rule), which would otherwise corrupt memory at link time.
+namespace {
+
+enum MovementType { MOVE_RECEIVED, MOVE_SOLD, MOVE_RETURNED, MOVE_ADDED, MOVE_WRITTEN_OFF };
 
 enum CostFlag {
     FLAG_OK,
@@ -107,10 +114,10 @@ static Scaled opening_average(const ProductHistory& product, CostFlag& flag) {
     long long on_hand = product.current_stock;
     for (std::size_t n = product.moves->size; n > 0; --n) {
         const Movement& move = (*product.moves)[n - 1];
-        if (move.type == MOVE_SOLD) {
+        if (move.type == MOVE_SOLD || move.type == MOVE_WRITTEN_OFF) {
             on_hand += move.quantity;
-        } else if (move.type == MOVE_RETURNED) {
-            on_hand -= move.quantity;  // returns go back at the average, so it is unchanged
+        } else if (move.type == MOVE_RETURNED || move.type == MOVE_ADDED) {
+            on_hand -= move.quantity;  // these go in at the average, so it is unchanged
         } else {
             long long before = on_hand - move.quantity;
             if (before > 0) {
@@ -129,18 +136,16 @@ static Scaled opening_average(const ProductHistory& product, CostFlag& flag) {
 
 static void replay(const ProductHistory& product, long long as_of, std::ofstream& out) {
     // Work back from today's stock to what must have been on hand before the first movement.
-    long long received = 0, sold = 0, returned = 0;
+    long long added = 0, removed = 0;
     for (std::size_t i = 0; i < product.moves->size; ++i) {
         const Movement& move = (*product.moves)[i];
-        if (move.type == MOVE_RECEIVED) {
-            received += move.quantity;
-        } else if (move.type == MOVE_SOLD) {
-            sold += move.quantity;
+        if (move.type == MOVE_SOLD || move.type == MOVE_WRITTEN_OFF) {
+            removed += move.quantity;
         } else {
-            returned += move.quantity;
+            added += move.quantity;
         }
     }
-    long long opening = product.current_stock - received + sold - returned;
+    long long opening = product.current_stock - added + removed;
     CostFlag flag = FLAG_OK;
     if (opening < 0) {
         flag = FLAG_NEGATIVE_OPENING;
@@ -169,23 +174,26 @@ static void replay(const ProductHistory& product, long long as_of, std::ofstream
             }
             layers.push(move.quantity, move.unit_cost, move.at);
             on_hand += move.quantity;
-        } else if (move.type == MOVE_SOLD) {
+        } else if (move.type == MOVE_SOLD || move.type == MOVE_WRITTEN_OFF) {
+            // Oldest stock leaves first. Only sales count towards cost of goods sold;
+            // write-offs leave the shelf the same way but are a loss, not a sale.
+            bool is_sale = move.type == MOVE_SOLD;
             long long remaining = move.quantity;
             while (remaining > 0 && layers.head != nullptr) {
                 CostLayer* oldest = layers.head;
                 long long taken = remaining < oldest->quantity ? remaining : oldest->quantity;
-                fifo_cogs += taken * oldest->unit_cost;
+                if (is_sale) fifo_cogs += taken * oldest->unit_cost;
                 oldest->quantity -= taken;
                 remaining -= taken;
                 if (oldest->quantity == 0) layers.pop();
             }
             if (remaining > 0) {
-                fifo_cogs += remaining * average;
+                if (is_sale) fifo_cogs += remaining * average;
                 if (flag == FLAG_OK || flag == FLAG_ESTIMATED_OPENING) flag = FLAG_SHORTFALL;
             }
             on_hand -= move.quantity;
         } else {
-            // A customer return goes back on the shelf at the current average cost.
+            // Customer returns and stock found by a count go back on the shelf at the current average cost.
             layers.push(move.quantity, average, move.at);
             on_hand += move.quantity;
         }
@@ -219,16 +227,7 @@ static void replay(const ProductHistory& product, long long as_of, std::ofstream
     out << '\t' << flag_name(flag) << '\n';
 }
 
-static bool parse_long(const std::string& text, long long& out) {
-    if (text.empty()) return false;
-    std::size_t used = 0;
-    try {
-        out = std::stoll(text, &used);
-    } catch (...) {
-        return false;
-    }
-    return used == text.size();
-}
+}  // namespace
 
 int run_costing(int argc, char** argv) {
     if (argc != 4) return EXIT_USAGE;
@@ -271,6 +270,10 @@ int run_costing(int argc, char** argv) {
                 move.type = MOVE_SOLD;
             } else if (type == "T") {
                 move.type = MOVE_RETURNED;
+            } else if (type == "A") {
+                move.type = MOVE_ADDED;
+            } else if (type == "W") {
+                move.type = MOVE_WRITTEN_OFF;
             } else {
                 valid = false;
             }

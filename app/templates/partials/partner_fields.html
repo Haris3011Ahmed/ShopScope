@@ -1,0 +1,6 @@
+{# Shared supplier / customer fields. Needs `kind` ('supplier' or 'customer') and `item` (or none) and `form`. #}
+{% macro v(field) -%}{{ form.get(field) if form and form.get(field) is not none else (item[field] if item and item[field] else '') }}{%- endmacro %}
+<div><label class="field-label" for="{{ kind }}-name">{{ 'Supplier' if kind == 'supplier' else 'Customer' }} name *</label><input class="input" id="{{ kind }}-name" name="name" maxlength="200" value="{{ v('name') }}" required></div>
+{% if kind == 'supplier' %}<div><label class="field-label" for="{{ kind }}-contact">Contact person</label><input class="input" id="{{ kind }}-contact" name="contact_name" maxlength="100" value="{{ v('contact_name') }}"></div>{% endif %}
+<div class="grid-2"><div><label class="field-label" for="{{ kind }}-phone">Phone</label><input class="input" id="{{ kind }}-phone" name="phone" type="tel" maxlength="30" value="{{ v('phone') }}"></div><div><label class="field-label" for="{{ kind }}-email">Email</label><input class="input" id="{{ kind }}-email" name="email" type="email" maxlength="200" value="{{ v('email') }}"></div></div>
+<div><label class="field-label" for="{{ kind }}-notes">Notes</label><textarea class="input" id="{{ kind }}-notes" name="notes" maxlength="2000" rows="2">{{ v('notes') }}</textarea></div>

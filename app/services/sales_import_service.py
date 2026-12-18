@@ -12,7 +12,7 @@ Columns (header names are case-insensitive):
     unit_price        optional  defaults to the product's current sell price
     cashier_username  optional  defaults to the owner running the import
     customer_name     optional
-    payment_method    optional  cash or card (default cash)
+    payment_method    optional  cash, card, mobile or bank (default cash)
 """
 from __future__ import annotations
 
@@ -116,10 +116,11 @@ def import_sales(db_session, receipts: list[_Receipt], importing_user: User) -> 
             items.append(SaleItem(product_id=product.id, quantity=quantity, unit_price=unit_price,
                                   unit_cost=product.cost_price or 0,
                                   subtotal=round(quantity * unit_price, 2)))
+        total = round(sum(item.subtotal for item in items), 2)
         db_session.add(Sale(
             cashier_id=cashier.id, payment_method=receipt.payment_method,
             customer_name=receipt.customer_name, created_at=receipt.sold_at,
-            total_amount=round(sum(item.subtotal for item in items), 2), items=items,
+            subtotal=total, total_amount=total, items=items,
         ))
         created += 1
         lines += len(items)

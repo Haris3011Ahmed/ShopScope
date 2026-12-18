@@ -10,20 +10,45 @@ from app.tenancy import set_current_business
 
 web_bp = Blueprint("web", __name__)
 
-NAV_ITEMS = [
-    ("Import Data", "/import", "database", ["owner"]),
-    ("POS", "/pos", "cart", ["cashier", "owner"]),
-    ("Returns", "/returns", "return", ["cashier", "owner"]),
-    ("Catalog", "/inventory", "boxes", ["stock_keeper", "owner"]),
-    ("Purchases", "/purchases", "package-plus", ["stock_keeper", "owner"]),
-    ("Expenses", "/expenses", "receipt", ["owner"]),
-    ("Staff", "/staff", "users", ["owner"]),
-    ("Analytics", "/analytics", "chart", ["owner"]),
-    ("AI Insights", "/projections", "sparkles", ["owner"]),
-    ("Ask ShopScope", "/ask", "message", ["owner"]),
-    ("Store Settings", "/store", "store", ["owner"]),
-    ("Appearance", "/appearance", "palette", ["owner", "cashier", "stock_keeper"]),
+CASHIER, STOCK, OWNER = "cashier", "stock_keeper", "owner"
+
+# Sidebar groups: (section, [(label, path, icon, roles)]). Workers see only what their role can open.
+NAV_SECTIONS = [
+    ("Sell", [
+        ("POS", "/pos", "cart", [CASHIER, OWNER]),
+        ("Returns", "/returns", "return", [CASHIER, OWNER]),
+        ("Sales history", "/sales", "receipt", [CASHIER, OWNER]),
+        ("Customers", "/customers", "user", [CASHIER, OWNER]),
+        ("Register", "/register", "wallet", [CASHIER, OWNER]),
+    ]),
+    ("Stock", [
+        ("Catalog", "/inventory", "boxes", [STOCK, OWNER]),
+        ("Stock control", "/stock", "clipboard", [STOCK, OWNER]),
+        ("Purchases", "/purchases", "package-plus", [STOCK, OWNER]),
+        ("Suppliers", "/suppliers", "truck", [STOCK, OWNER]),
+    ]),
+    ("Business", [
+        ("Analytics", "/analytics", "chart", [OWNER]),
+        ("Expenses", "/expenses", "dollar", [OWNER]),
+        ("Staff", "/staff", "users", [OWNER]),
+        ("AI Insights", "/projections", "sparkles", [OWNER]),
+        ("Ask ShopScope", "/ask", "message", [OWNER]),
+        ("Import Data", "/import", "database", [OWNER]),
+        ("Store Settings", "/store", "store", [OWNER]),
+    ]),
 ]
+NAV_ITEMS = [item for _, items in NAV_SECTIONS for item in items]
+
+
+def nav_sections_for(role):
+    """The sidebar for one role: sections with at least one page it can open."""
+    sections = []
+    for section, items in NAV_SECTIONS:
+        allowed = [(label, href, icon) for label, href, icon, roles in items if role in roles]
+        if allowed:
+            sections.append((section, allowed))
+    return sections
+
 
 PAGE_INFO = {
     "import": ("Import Data", "Bring your existing store records into ShopScope."),
@@ -36,7 +61,6 @@ PAGE_INFO = {
     "analytics": ("Analytics", "Understand sales, inventory, and store performance."),
     "projections": ("AI Insights", "Explore data-grounded business projections."),
     "ask": ("Ask ShopScope", "Ask questions about your store operations."),
-    "appearance": ("Appearance", "Personalize the look and feel of ShopScope."),
 }
 
 
@@ -95,11 +119,10 @@ def _session_user(user, store):
 _PASSWORD_CHANGE_ALLOWED = {"web.change_password_page", "web.logout", "static"}
 
 
-# Requests a guest demo session may still POST: signing in or out, read-only
-# AI answers, and the appearance page (which only stores browser settings).
+# Requests a guest demo session may still POST: signing in or out and read-only AI answers.
 _DEMO_ALLOWED_POSTS = {
     "web.login", "web.demo_login", "web.logout", "web.delete_my_account", "web.signup",
-    "ai.chat_api", "ai.projection_api", "operations.appearance",
+    "ai.chat_api", "ai.projection_api",
 }
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -254,7 +277,8 @@ def store_settings():
     store = db.session.get(Business, user_data.get("business_id"))
     if request.method == "POST":
         try:
-            store_service.update_store(db.session, store, store_service.validate_store_details(request.form))
+            store_service.update_store(db.session, store, store_service.validate_store_details(request.form),
+                                       store_service.validate_store_settings(request.form))
             flash("Store settings saved.", "success")
             return redirect(url_for("web.store_settings"))
         except SignupError as exc:
