@@ -1,0 +1,161 @@
+/* ============================================================
+   Refine layer (loaded last). Keeps the ShopScope theme (warm
+   off-white / near-black surfaces, blue accent) and strips the
+   decorative effects that made screens look template-made:
+   gradient text and fills, glows, drifting background blobs,
+   outlined watermark words, orbit illustrations, top stripes,
+   tracked all-caps labels and entrance flourishes.
+   ============================================================ */
+
+/* ---------- Solid accent instead of blue-to-teal gradients ---------- */
+:root { --accent-solid: var(--accent); }
+[data-mode="light"] { --accent-solid: color-mix(in srgb, var(--accent) 80%, #000); }
+
+/* ---------- Background: plain surface, no blobs or light sweep ---------- */
+.canvas-surface .blob-a,
+.canvas-surface .blob-b,
+.canvas-surface .sweep,
+.canvas-surface .grain { display: none !important; animation: none !important; }
+.global-canvas { filter: none !important; }
+.auth-screen::before { display: none; }
+
+/* ---------- Page openings: no curtain sweep, no blurred digits ---------- */
+.page-curtain { display: none !important; }
+.digit { opacity: 1; filter: none; transform: none; animation: none; }
+.cursor-glow { display: none !important; }
+
+/* ---------- Headings and hero figures: solid ink, sensible tracking ---------- */
+.hero-number,
+.page-header-title,
+.biz-hero-number,
+.pos-wrap .page-header-title,
+.biz-page .hero-number {
+  background: none !important;
+  -webkit-background-clip: border-box !important; background-clip: border-box !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: var(--text-primary) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+.hero-number { font-size: clamp(40px, 5vw, 64px) !important; line-height: 1.05; }
+.biz-hero-currency { color: var(--text-muted); font-weight: 500; margin-right: 0.2em; }
+.page-header-title { font-size: clamp(24px, 2.6vw, 32px); }
+
+/* Decorative hero art (orbits, node networks, illustrations): hidden.
+   The hero text then uses the full width. */
+.dash-illustration { display: none !important; }
+.dash-hero { grid-template-columns: minmax(0, 1fr) !important; padding-bottom: 28px; }
+.page-header-icon { background: var(--surface-2); }
+.page-header-icon::after { display: none; }
+
+/* ---------- Labels: sentence case instead of tracked capitals ---------- */
+.ticker-label, .stat-strip-label, .kpi-label, .report-heading, .topbar-user,
+.ask-chat-header-label, .insight-section-label, .auth-form-section h3,
+.store-code-display > span, .biz-page .stat-strip-label, .pos-wrap .ticker-label {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 13px !important;
+}
+.nav-section-label { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; }
+.hero-eyebrow { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.hero-eyebrow .bar { display: none; }
+table.t th { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.oos-ribbon { text-transform: none; letter-spacing: 0; }
+
+/* ---------- Buttons: one solid primary, no glow ---------- */
+.btn,
+[data-mode="light"] .btn:not(.btn-outline):not(.btn-ghost):not(.btn-danger) {
+  background: var(--accent-solid);
+  color: var(--surface-0);
+  filter: none;
+}
+[data-mode="light"] .btn:not(.btn-outline):not(.btn-ghost):not(.btn-danger) { color: #fff; }
+.btn:hover { box-shadow: none; filter: none; background: color-mix(in srgb, var(--accent-solid) 88%, #000); }
+.btn-outline, .btn-ghost { background: transparent !important; }
+.btn-outline { color: var(--text-primary) !important; }
+.btn-outline:hover, .btn-ghost:hover { background: var(--surface-2) !important; }
+.btn-ghost { color: var(--text-muted) !important; }
+.btn-ghost:hover { color: var(--text-primary) !important; }
+.btn-danger { background: var(--danger) !important; color: #fff !important; }
+.btn-danger:hover { box-shadow: none; }
+.btn-glow::after { display: none !important; }
+.btn:disabled, .btn[aria-disabled="true"] { background: var(--surface-2) !important; color: var(--text-muted) !important; opacity: 1; }
+.badge-accent, .cart-count-badge { background: var(--accent-solid); color: #fff; box-shadow: none; }
+
+/* ---------- Panels: plain border, no coloured top stripe ---------- */
+.cart-panel::before, .drawer-panel::before, .ask-chat-shell::before { display: none !important; }
+.cart-panel { background: var(--surface-1) !important; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px -16px rgba(0,0,0,.18) !important; }
+.cart-header-icon, .page-header-icon, .cart-empty-icon-circle { background: var(--surface-2) !important; }
+
+/* ---------- POS product cards: flat tile, quiet monogram ---------- */
+.product-card-v2 { background: var(--surface-1) !important; border-radius: 12px !important; }
+.product-card-v2:hover:not(:disabled), .product-card:hover:not(:disabled) { box-shadow: 0 6px 16px -10px rgba(0,0,0,.25) !important; }
+.product-thumb, .product-thumb-v2 { background: var(--surface-2) !important; border-radius: 8px !important; }
+.product-thumb-v2::after { display: none !important; }
+.product-thumb span { color: var(--text-muted) !important; opacity: 0.5 !important; font-weight: 600 !important; }
+.price-tag { background: var(--surface-1) !important; color: var(--text-primary) !important; box-shadow: 0 0 0 1px var(--hairline) !important; }
+.thumb-monogram { background: var(--surface-2) !important; }
+.thumb-monogram span { color: var(--text-muted) !important; font-weight: 600 !important; }
+.search-wrap::before { display: none !important; }
+.search-input:focus { box-shadow: 0 0 0 3px var(--accent-soft-strong) !important; }
+.cart-total-value { color: var(--text-primary); }
+
+/* ---------- Stock gauges and progress: solid fills ---------- */
+.stock-gauge-danger  { background: var(--danger) !important; }
+.stock-gauge-warning { background: var(--warning) !important; }
+.stock-gauge-success { background: var(--success) !important; }
+.migration-bar-track i { background: var(--accent) !important; }
+
+/* ---------- Assistant: no purple gradients ---------- */
+.chat-avatar-ai, .chat-bubble-user { background: var(--accent-solid) !important; color: #fff !important; }
+
+/* ---------- Sign in and register ---------- */
+.auth-brand-logo { width: 36px; height: 36px; border-radius: 10px; display: block; }
+.auth-mobile-brand .auth-brand-logo { width: 32px; height: 32px; border-radius: 9px; }
+.auth-brand, .auth-mobile-brand { letter-spacing: -0.01em; font-weight: 600; }
+.auth-showcase { justify-content: flex-start; gap: 0; }
+.auth-showcase-copy { margin: 0; padding-top: clamp(56px, 12vh, 140px); animation: none; }
+.auth-showcase-copy h1 { font-size: clamp(38px, 4.2vw, 56px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 600; max-width: 12ch; }
+.auth-showcase-copy h1 span { color: inherit; }
+.auth-showcase-copy p { font-size: 17px; line-height: 1.6; max-width: 44ch; }
+.auth-benefits { margin-top: 36px; gap: 16px; max-width: 46ch; }
+.auth-benefits li { font-size: 15px; }
+.auth-benefits li svg { color: var(--text-muted); }
+.auth-card { background: var(--surface-1); backdrop-filter: none; border-radius: 14px; animation: none;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px -20px rgba(0,0,0,.22); }
+.auth-wordmark h2 { font-size: 26px; font-weight: 600; letter-spacing: -0.015em; }
+.auth-wordmark p { font-size: 15px; }
+.auth-form .field label { font-size: 13px; font-weight: 500; }
+.auth-form .input, .auth-form .select-native { background: var(--surface-0); border-color: color-mix(in srgb, var(--text-primary) 16%, transparent); height: 44px; border-radius: 8px; }
+.auth-form .btn { justify-content: center; height: 46px; border-radius: 8px; }
+.auth-form .btn svg { display: none; }
+.auth-code-input { letter-spacing: .12em; }
+.auth-form-section h3 { color: var(--text-primary) !important; font-weight: 600; }
+.store-code-display { border-style: solid; background: var(--surface-0); }
+.store-code-display strong { letter-spacing: .16em; }
+@media (max-width: 740px) { .auth-showcase-copy { padding-top: 40px; } .auth-showcase-copy h1 { font-size: 36px; } .auth-benefits { display: none; } }
+
+/* ---------- Numbers line up in tables and figures ---------- */
+.kpi-value, .ticker-value, .stat-strip-value, .cart-total-value, table.t td.num, .hero-number { font-variant-numeric: tabular-nums; }
+.kpi-value { font-weight: 600; letter-spacing: -0.01em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-header-hero { animation-duration: .25s; }
+}
+
+/* ---------- Panels and dialogs: no gradient wash or top stripe ---------- */
+.panel::before, .modal-panel::before { display: none !important; }
+.panel { background: var(--surface-1) !important; backdrop-filter: none !important; border-radius: 14px !important; }
+.panel h2::before { display: none !important; }
+
+/* ---------- Page titles that reuse the hero style ---------- */
+.hero-number.pos-title, .returns-page .returns-title { font-size: clamp(26px, 2.8vw, 34px) !important; }
+.ticker-value a { color: var(--accent-solid); font-weight: 600; text-decoration: none; }
+.ticker-value a:hover { text-decoration: underline; }
+
+/* Disabled ghost and outline buttons stay transparent */
+.btn-ghost:disabled, .btn-outline:disabled { background: transparent !important; }
+
+/* Text page titles (not figures) match the other page titles */
+.hero-number.biz-hero-title { font-size: clamp(26px, 2.8vw, 34px) !important; }
+.ask-ai-title span { color: var(--accent-solid) !important; background: color-mix(in srgb, var(--accent) 12%, transparent) !important; box-shadow: none !important; -webkit-text-fill-color: currentColor !important; }

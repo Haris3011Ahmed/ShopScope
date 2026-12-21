@@ -11,7 +11,7 @@
     <div class="header-actions"><a class="btn btn-outline btn-sm" href="{{ url_for('operations.analytics_export', period=period) }}">{{ render_icon('download', 14) }} Product performance CSV</a><a class="btn btn-outline btn-sm" href="{{ url_for('sales.history') }}">{{ render_icon('receipt', 14) }} Sales history</a></div>
   </div>
   <div class="dash-hero" id="analytics-hero">
-    <div class="ghost-text">SHOPSCOPE</div>
+
     <div class="dash-hero-text">
       <h1 class="hero-number biz-hero-number tabular"><span class="biz-hero-currency">{{ currency }}</span>{{ '{:,.2f}'.format(net_profit) }}</h1>
       <p class="biz-hero-sub soft-in"><strong>Net profit, {{ period_names[period]|lower }}{% if first_day %} ({{ first_day }} to {{ last_day }}){% endif %}.</strong> {{ 'Expenses outpaced gross profit in this period' if net_profit < 0 else 'Gross profit covered expenses in this period' }}. Sales are net of returns and discounts; the C++ engine works out every figure on this page.</p>

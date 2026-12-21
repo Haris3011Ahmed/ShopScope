@@ -24,7 +24,7 @@ def test_login_page_renders():
     response = client.get("/login")
     assert response.status_code == 200
     assert b"Make every" in response.data
-    assert b"Your store awaits." in response.data
+    assert b"Use your store code, username and password." in response.data
 
 
 def test_demo_login_redirects_to_analytics():

@@ -6,10 +6,8 @@
   {# Apply the saved light/dark choice before anything paints, so pages never flash the wrong theme. #}
   <script>(function(){try{var s=JSON.parse(localStorage.getItem('shopscope2-appearance')||'null');s=s&&(s.state||s);if(s&&s.mode==='dark')document.documentElement.dataset.mode='dark';}catch(e){}})();</script>
   <link rel="icon" href="{{ url_for('static', filename='images/shopscope-logo.svg') }}" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  {% for stylesheet in ['tokens','canvas','components','shell','auth','features','analytics','success-burst','page-curtain','catalog','purchases','expenses-staff','pos-fix','ai','ai-chat','ai-migration','migration','operations','retail','polish-sell','polish-stock','polish-business','polish-access'] %}
+  <link rel="preload" href="{{ url_for('static', filename='fonts/ibm-plex-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  {% for stylesheet in ['tokens','canvas','components','shell','auth','features','analytics','success-burst','page-curtain','catalog','purchases','expenses-staff','pos-fix','ai','ai-chat','ai-migration','migration','operations','retail','polish-sell','polish-stock','polish-business','polish-access','refine'] %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ stylesheet ~ '.css') }}">
   {% endfor %}
   {% block head %}{% endblock %}

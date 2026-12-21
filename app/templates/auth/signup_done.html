@@ -8,12 +8,11 @@
     <section class="auth-panel-wrap">
       <div class="auth-card auth-card-wide">
         <div class="auth-wordmark"><h2 class="font-display">{{ new_store.name }} is ready.</h2><p>Write this code down. You and your staff need it every time you sign in.</p></div>
-        <div class="store-code-display"><span id="store-code-label">YOUR STORE CODE</span><strong id="store-code">{{ new_store.code }}</strong>
+        <div class="store-code-display"><span id="store-code-label">Your store code</span><strong id="store-code">{{ new_store.code }}</strong>
           <button class="btn btn-outline btn-sm store-code-copy" type="button" id="store-code-copy" data-code="{{ new_store.code }}">{{ render_icon('clipboard', 15) }} <span>Copy code</span></button>
           <p class="store-code-status" id="store-code-status" role="status"></p></div>
         <p class="auth-hint store-code-hint">Sign in with store code <b>{{ new_store.code }}</b>, username <b>{{ new_store.username }}</b> and the password you chose.</p>
         <form class="auth-form store-code-signin" method="get" action="{{ url_for('web.login') }}"><input type="hidden" name="store" value="{{ new_store.code }}"><button class="btn btn-lg" type="submit">Sign in now {{ render_icon('arrow-right', 17) }}</button></form>
-        <div class="auth-card-foot"><span>SHOP SCOPE</span><span>BUSINESS, IN BETTER FOCUS.</span></div>
       </div>
     </section>
   </div>

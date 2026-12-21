@@ -3,7 +3,7 @@
 {% block title %}Store settings · ShopScope{% endblock %}
 {% block body %}
 <div class="app-shell">{% include 'partials/canvas.html' %}{% include 'partials/sidebar.html' %}<div class="main-col">{% include 'partials/topbar.html' %}<main class="content page-curtain-wrap biz-page biz-store">
-  <div class="dash-hero"><div class="ghost-text">STORE</div><div class="dash-hero-text"><h1 class="hero-number biz-hero-number biz-store-code tabular">{{ store.code }}</h1><p class="biz-hero-sub soft-in"><strong>Your store code.</strong> Everyone at {{ store.name }} signs in with this code, their username and their password.</p></div></div>
+  <div class="dash-hero"><div class="dash-hero-text"><h1 class="hero-number biz-hero-number biz-store-code tabular">{{ store.code }}</h1><p class="biz-hero-sub soft-in"><strong>Your store code.</strong> Everyone at {{ store.name }} signs in with this code, their username and their password.</p></div></div>
   <div class="dash-panels"><section class="panel"><h2>Store details</h2>
     <form method="post" class="stack settings-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div><label class="field-label" for="store_name">Store name</label><input class="input" id="store_name" name="store_name" maxlength="120" value="{{ store.name }}" required></div>
